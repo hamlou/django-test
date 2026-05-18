@@ -12,6 +12,8 @@ urlpatterns = [
     # Donor
     path('donor/dashboard/', views.donor_dashboard, name='donor_dashboard'),
     path('donor/profile/', views.donor_profile, name='donor_profile'),
+    path('donor/hospitals-map/', views.hospitals_map, name='hospitals_map'),
+    path('donor/toggle-availability/', views.toggle_availability, name='toggle_availability'),
     path('donor/respond/<int:request_id>/', views.respond_to_request, name='respond_to_request'),
 
     # Hospital

@@ -75,6 +75,17 @@ def register_for_slot(request, slot_id):
         messages.info(request, "Vous etes deja inscrit a un autre creneau de cette campagne.")
         return redirect('campaign_detail', campaign_id=slot.campaign.id)
 
+    # Check if donor has already donated this month
+    from donations.models import has_donated_this_month
+    has_donated, existing_donation = has_donated_this_month(donor, check_date=slot.campaign.date)
+    if has_donated:
+        messages.warning(
+            request,
+            f"Vous avez deja fait un don ce mois-ci le {existing_donation.donation_date.strftime('%d/%m/%Y')} "
+            f"a {existing_donation.hospital.name}. Un donneur ne peut donner qu'une fois par mois."
+        )
+        return redirect('campaign_detail', campaign_id=slot.campaign.id)
+
     if request.method == 'POST':
         Registration.objects.create(donor=donor, slot=slot, status='pending')
         messages.success(request, f"Inscription enregistree (en attente de confirmation).")

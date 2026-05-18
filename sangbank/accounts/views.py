@@ -119,9 +119,9 @@ def donor_dashboard(request):
     )
 
     # Already responded requests
-    responded_ids = list(
-        RequestResponse.objects.filter(donor=donor).values_list('urgent_request_id', flat=True)
-    )
+    responses = RequestResponse.objects.filter(donor=donor)
+    responded_status = {r.urgent_request_id: r.status for r in responses}
+    responded_ids = list(responded_status.keys())
 
     upcoming_campaigns = Campaign.objects.filter(
         is_active=True,
@@ -149,11 +149,13 @@ def donor_dashboard(request):
         'donor': donor,
         'urgent_requests': urgent_requests,
         'responded_ids': responded_ids,
+        'responded_status': responded_status,
         'upcoming_campaigns': upcoming_campaigns,
         'donation_history': donation_history,
         'my_registrations': my_registrations,
         'cities': sorted(set(cities)),
         'selected_city': city_filter,
+        'hospitals': Hospital.objects.all().order_by('city', 'name'),
     })
 
 
@@ -176,6 +178,55 @@ def donor_profile(request):
         return redirect('donor_dashboard')
 
     return render(request, 'accounts/donor_profile.html', {'form': form, 'donor': donor})
+
+
+@login_required
+def hospitals_map(request):
+    """Show map of nearby hospitals for donors."""
+    try:
+        donor = request.user.donor
+    except Donor.DoesNotExist:
+        messages.error(request, "Acces reserve aux donneurs.")
+        return redirect('landing')
+    
+    # Get all hospitals
+    hospitals = Hospital.objects.all().order_by('city', 'name')
+    
+    # Get unique cities
+    cities = Hospital.objects.values_list('city', flat=True).distinct().order_by('city')
+    
+    return render(request, 'accounts/hospitals_map.html', {
+        'donor': donor,
+        'hospitals': hospitals,
+        'cities': cities,
+    })
+
+
+@login_required
+def toggle_availability(request):
+    """Quick toggle donor availability status."""
+    try:
+        donor = request.user.donor
+    except Donor.DoesNotExist:
+        messages.error(request, "Acces reserve aux donneurs.")
+        return redirect('landing')
+    
+    if request.method == 'POST':
+        new_status = request.POST.get('status')
+        if new_status in ['available', 'unavailable', 'traveling']:
+            donor.availability = new_status
+            donor.save(update_fields=['availability'])
+            
+            status_labels = {
+                'available': 'Disponible',
+                'unavailable': 'Temporairement indisponible',
+                'traveling': 'En deplacement / Occupe'
+            }
+            messages.success(request, f'Votre statut a ete change a: {status_labels[new_status]}')
+        else:
+            messages.error(request, 'Statut invalide.')
+    
+    return redirect('donor_dashboard')
 
 
 @login_required
@@ -210,6 +261,17 @@ def respond_to_request(request, request_id):
         messages.info(request, "Vous avez deja repondu a cette demande.")
         return redirect('donor_dashboard')
 
+    # Check if donor has already donated this month
+    from donations.models import has_donated_this_month
+    has_donated, existing_donation = has_donated_this_month(donor)
+    if has_donated:
+        messages.warning(
+            request, 
+            f"Vous avez deja fait un don ce mois-ci le {existing_donation.donation_date.strftime('%d/%m/%Y')} "
+            f"a {existing_donation.hospital.name}. Un donneur ne peut donner qu'une fois par mois."
+        )
+        return redirect('donor_dashboard')
+
     if request.method == 'POST':
         notes = request.POST.get('notes', '')
         RequestResponse.objects.create(
@@ -240,13 +302,28 @@ def hospital_dashboard(request):
         messages.error(request, "Acces reserve aux hopitaux.")
         return redirect('landing')
 
-    # Handle stock status update via POST
-    if request.method == 'POST' and 'stock_status' in request.POST:
-        new_status = request.POST.get('stock_status')
-        if new_status in ('stable', 'low', 'critical'):
-            hospital.stock_status = new_status
-            hospital.save(update_fields=['stock_status'])
-            messages.success(request, f"Statut du stock mis a jour : {hospital.stock_display}")
+    # Handle stock status and response updates via POST
+    if request.method == 'POST':
+        if 'stock_status' in request.POST:
+            new_status = request.POST.get('stock_status')
+            if new_status in ('stable', 'low', 'critical'):
+                hospital.stock_status = new_status
+                hospital.save(update_fields=['stock_status'])
+                messages.success(request, f"Statut du stock mis a jour.")
+                return redirect('hospital_dashboard')
+                
+        response_id = request.POST.get('response_id')
+        action = request.POST.get('action')
+        if response_id and action:
+            resp = get_object_or_404(RequestResponse, pk=response_id, urgent_request__hospital=hospital)
+            if action == 'confirm':
+                resp.status = 'confirmed'
+                resp.save()
+                messages.success(request, f"Reponse de {resp.donor.user.get_full_name()} confirmee.")
+            elif action == 'cancel':
+                resp.status = 'cancelled'
+                resp.save()
+                messages.info(request, f"Reponse de {resp.donor.user.get_full_name()} annulee.")
             return redirect('hospital_dashboard')
 
     active_requests = UrgentRequest.objects.filter(
@@ -376,14 +453,70 @@ def view_responses(request, request_id):
         response_id = request.POST.get('response_id')
         action = request.POST.get('action')
         resp = get_object_or_404(RequestResponse, pk=response_id, urgent_request=urgent_req)
+        
         if action == 'confirm':
             resp.status = 'confirmed'
             resp.save()
+            # Update quantity fulfilled
+            urgent_req.quantity_fulfilled += 1
+            if urgent_req.quantity_fulfilled >= urgent_req.quantity_needed:
+                urgent_req.status = 'fulfilled'
+            urgent_req.save()
             messages.success(request, f"Reponse de {resp.donor.user.get_full_name()} confirmee.")
+            
         elif action == 'cancel':
+            # If cancelling a confirmed response, decrease quantity
+            if resp.status == 'confirmed':
+                urgent_req.quantity_fulfilled = max(0, urgent_req.quantity_fulfilled - 1)
+                if urgent_req.quantity_fulfilled < urgent_req.quantity_needed:
+                    urgent_req.status = 'open'
+                urgent_req.save()
             resp.status = 'cancelled'
             resp.save()
             messages.info(request, f"Reponse de {resp.donor.user.get_full_name()} annulee.")
+            
+        elif action == 'register_donation':
+            # Check if donor already donated this month
+            from datetime import date
+            today = date.today()
+            month_start = date(today.year, today.month, 1)
+            if today.month == 12:
+                month_end = date(today.year + 1, 1, 1)
+            else:
+                month_end = date(today.year, today.month + 1, 1)
+            
+            existing_donation = Donation.objects.filter(
+                donor=resp.donor,
+                donation_date__gte=month_start,
+                donation_date__lt=month_end
+            ).first()
+            
+            if existing_donation:
+                messages.error(
+                    request,
+                    f"{resp.donor.user.get_full_name()} a deja fait un don ce mois-ci le {existing_donation.donation_date.strftime('%d/%m/%Y')}. "
+                    f"Un donneur ne peut donner qu'une fois par mois."
+                )
+            else:
+                # Check if donation already exists for this response
+                existing = Donation.objects.filter(
+                    donor=resp.donor,
+                    urgent_request=urgent_req,
+                    donation_date=today
+                ).first()
+                
+                if not existing:
+                    donation = Donation.objects.create(
+                        donor=resp.donor,
+                        hospital=hospital,
+                        urgent_request=urgent_req,
+                        donation_date=today,
+                        is_verified=True,
+                        verified_by=request.user
+                    )
+                    messages.success(request, f"Don de {resp.donor.user.get_full_name()} enregistre avec succes.")
+                else:
+                    messages.info(request, "Ce don a deja ete enregistre.")
 
     return render(request, 'hospital/view_responses.html', {
         'urgent_request': urgent_req,

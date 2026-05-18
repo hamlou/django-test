@@ -41,7 +41,7 @@
         <a href="{% url 'mark_notification_read' notif.id %}" style="text-decoration:none; color:inherit;">
             <div class="notif-item {% if not notif.is_read %}unread{% endif %}">
                 <div class="notif-icon {{ notif.type }}">
-                    {% if notif.type == 'urgent' %}🚨{% elif notif.type == 'campaign' %}📅{% elif notif.type == 'eligibility' %}💉{% else %}🔔{% endif %}
+                    {% if notif.type == 'urgent' %}{% elif notif.type == 'campaign' %}{% elif notif.type == 'eligibility' %}{% else %}{% endif %}
                 </div>
                 <div class="notif-body">
                     <div class="notif-title">{{ notif.title }}</div>
@@ -57,7 +57,7 @@
         </a>
         {% empty %}
         <div class="empty-state">
-            <span style="font-size:3rem; display:block; margin-bottom:1rem;">🔔</span>
+            <span style="font-size:3rem; display:block; margin-bottom:1rem;"></span>
             <h3>Aucune notification</h3>
             <p>Vous n'avez pas encore de notifications.</p>
         </div>

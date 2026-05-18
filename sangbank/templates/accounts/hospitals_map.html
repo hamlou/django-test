@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% block title %}Hôpitaux Proches — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .map-container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
+    .map-header { margin-bottom: 1.5rem; }
+    .map-header h1 { font-size: 2rem; margin-bottom: 0.3rem; }
+    .map-header p { color: var(--text-secondary); }
+
+    #map {
+        height: 520px;
+        border-radius: 1rem;
+        border: 1px solid var(--border-subtle);
+        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+
+    .map-controls {
+        background: var(--blood-deep);
+        border: 1px solid var(--border-subtle);
+        border-radius: 1rem;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        gap: 1rem;
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .control-group label { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .control-select {
+        padding: 0.6rem 1rem;
+        background: var(--blood-dark);
+        border: 1px solid var(--border-subtle);
+        border-radius: 0.5rem;
+        color: white;
+        font-family: var(--font-body);
+        min-width: 180px;
+    }
+
+    .btn-map { padding: 0.6rem 1.2rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; cursor: pointer; font-weight: 600; font-family: var(--font-body); transition: all 0.2s; }
+    .btn-map:hover { background: var(--blood-crimson); transform: translateY(-2px); }
+    .btn-map.secondary { background: transparent; border: 1px solid var(--border-subtle); color: var(--white-muted); }
+    .btn-map.secondary:hover { border-color: var(--blood-red); color: white; }
+
+    .hospital-list { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; margin-top: 1.5rem; }
+    .hospital-list h2 { font-size: 1.3rem; margin-bottom: 1.25rem; }
+
+    .hospital-item {
+        background: rgba(0,0,0,0.2);
+        border: 1px solid var(--border-subtle);
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: border-color 0.2s;
+        gap: 1rem;
+    }
+    .hospital-item:hover { border-color: var(--blood-red); }
+    .hospital-info h3 { font-size: 1rem; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem; }
+    .hospital-meta { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.2rem; }
+
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--success); }
+    .dot-orange { background: var(--warning); }
+    .dot-blue { background: #3498DB; }
+
+    .loading-bar { text-align: center; padding: 1rem; color: var(--text-secondary); font-size: 0.9rem; }
+
+    /* Leaflet popup dark theme */
+    .leaflet-popup-content-wrapper { background: #2D0E0E; color: white; border: 1px solid rgba(192,21,42,0.3); border-radius: 0.75rem; }
+    .leaflet-popup-tip { background: #2D0E0E; }
+    .leaflet-popup-content { margin: 0.75rem 1rem; }
+    .popup-name { font-weight: 700; font-size: 1rem; color: #C0152A; margin-bottom: 0.4rem; }
+    .popup-row { font-size: 0.85rem; color: #E8E0E0; margin-bottom: 0.2rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="map-container animate-in">
+    <div class="map-header">
+        <h1>Hôpitaux et Cliniques Proches</h1>
+        <p>Données en temps réel via OpenStreetMap — Tunisie</p>
+    </div>
+
+    <div class="map-controls">
+        <div class="control-group">
+            <label>Filtrer par ville (BloodConnect)</label>
+            <select id="city-filter" class="control-select" onchange="filterList()">
+                <option value="">Toutes les villes</option>
+                {% for city in cities %}
+                <option value="{{ city|lower }}" {% if city|lower == donor.city|lower %}selected{% endif %}>{{ city }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="control-group">
+            <label>Afficher sur la carte</label>
+            <select id="source-filter" class="control-select" onchange="toggleLayers()">
+                <option value="all">BloodConnect + OSM</option>
+                <option value="bloodconnect">BloodConnect uniquement</option>
+                <option value="osm">OpenStreetMap uniquement</option>
+            </select>
+        </div>
+        <button onclick="locateMe()" class="btn-map">Ma position</button>
+        <button onclick="loadOSMHospitals()" class="btn-map secondary">Actualiser OSM</button>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="hospital-list">
+        <h2>Hôpitaux BloodConnect <span style="color:var(--text-secondary); font-size:0.9rem;">({{ hospitals|length }} enregistrés)</span></h2>
+        <div id="bc-list">
+            {% for h in hospitals %}
+            <div class="hospital-item" data-id="{{ h.id }}" data-city="{{ h.city|lower }}">
+                <div class="hospital-info">
+                    <h3>
+                        <span class="dot {% if h.is_validated %}dot-green{% else %}dot-orange{% endif %}"></span>
+                        {{ h.name }}
+                    </h3>
+                    <p class="hospital-meta">Ville: {{ h.city }} &nbsp;|&nbsp; Tel: {{ h.phone }}</p>
+                    <p class="hospital-meta">{{ h.address }}</p>
+                </div>
+                <button onclick="focusHospital({{ h.id }})" class="btn-map" style="white-space:nowrap; font-size:0.85rem;">Voir carte</button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <h2 style="margin-top:2rem;">Hôpitaux OpenStreetMap <span id="osm-count" style="color:var(--text-secondary); font-size:0.9rem;"></span></h2>
+        <div id="osm-loading" class="loading-bar">Chargement des données OSM...</div>
+        <div id="osm-list"></div>
+    </div>
+
+    <div style="text-align:center; margin-top:2rem;">
+        <a href="/accounts/donor/dashboard/" class="btn btn-outline">Retour au tableau de bord</a>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ── BloodConnect hospital data from Django ──────────────────────────────────
+const bcHospitals = [
+    {% for h in hospitals %}
+    {
+        id: {{ h.id }},
+        name: "{{ h.name|escapejs }}",
+        city: "{{ h.city|escapejs }}",
+        address: "{{ h.address|escapejs }}",
+        phone: "{{ h.phone|escapejs }}",
+        validated: {{ h.is_validated|lower }},
+    },
+    {% endfor %}
+];
+
+// City → approximate center coordinates (Tunisia)
+const CITY_COORDS = {
+    'sfax':    [34.7406, 10.7603],
+    'tunis':   [36.8190, 10.1658],
+    'sousse':  [35.8256, 10.6369],
+    'bizerte': [37.2744, 9.8739],
+    'gabes':   [33.8881, 10.0975],
+    'nabeul':  [36.4561, 10.7376],
+    'ariana':  [36.8625, 10.1956],
+    'monastir':[35.7643, 10.8113],
+    'kairouan':[35.6781, 10.0963],
+    'gafsa':   [34.4250, 8.7842],
+};
+
+function getCityCoords(city) {
+    const key = city.toLowerCase().trim();
+    return CITY_COORDS[key] || [34.7406, 10.7603]; // default Sfax
+}
+
+// ── Map init ────────────────────────────────────────────────────────────────
+const donorCity = "{{ donor.city|escapejs }}";
+const defaultCenter = getCityCoords(donorCity);
+
+const map = L.map('map').setView(defaultCenter, 13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19
+}).addTo(map);
+
+// ── Icons ───────────────────────────────────────────────────────────────────
+function makeIcon(color) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 24 32">
+        <path fill="${color}" d="M12 0C7.6 0 4 3.6 4 8c0 6 8 16 8 16s8-10 8-16c0-4.4-3.6-8-8-8z"/>
+        <circle fill="white" cx="12" cy="8" r="4"/>
+        <text x="12" y="11" text-anchor="middle" font-size="6" fill="${color}" font-weight="bold">H</text>
+    </svg>`;
+    return L.divIcon({
+        html: svg,
+        iconSize: [28, 36],
+        iconAnchor: [14, 36],
+        popupAnchor: [0, -36],
+        className: ''
+    });
+}
+
+const bcIcon  = makeIcon('#C0152A');   // red — BloodConnect
+const osmIcon = makeIcon('#3498DB');   // blue — OpenStreetMap
+const meIcon  = makeIcon('#2ECC71');   // green — donor
+
+// ── Donor marker ────────────────────────────────────────────────────────────
+let myMarker = L.marker(defaultCenter, {icon: meIcon})
+    .addTo(map)
+    .bindPopup(`<div class="popup-name">Votre position</div><div class="popup-row">${donorCity}</div>`);
+
+// ── BloodConnect markers ─────────────────────────────────────────────────────
+const bcMarkers = {};
+
+bcHospitals.forEach(h => {
+    const coords = getCityCoords(h.city);
+    // Slight random offset so markers don't stack exactly
+    const jitter = () => (Math.random() - 0.5) * 0.008;
+    const marker = L.marker([coords[0] + jitter(), coords[1] + jitter()], {icon: bcIcon})
+        .addTo(map)
+        .bindPopup(`
+            <div class="popup-name">${h.name}</div>
+            <div class="popup-row">Ville: ${h.city}</div>
+            <div class="popup-row">Tel: ${h.phone}</div>
+            <div class="popup-row">${h.address}</div>
+            <div class="popup-row" style="margin-top:0.4rem; color:${h.validated ? '#2ECC71' : '#F39C12'}">
+                ${h.validated ? 'Validé BloodConnect' : 'En attente de validation'}
+            </div>
+        `);
+    bcMarkers[h.id] = marker;
+});
+
+// ── OSM real-time data ───────────────────────────────────────────────────────
+const osmMarkers = [];
+
+async function loadOSMHospitals() {
+    document.getElementById('osm-loading').textContent = 'Chargement des données OpenStreetMap...';
+    document.getElementById('osm-list').innerHTML = '';
+
+    // Bounding box for Tunisia
+    const bbox = '30.2,7.5,37.5,11.6';
+    const query = `[out:json][timeout:25];
+(
+  node["amenity"="hospital"](${bbox});
+  node["amenity"="clinic"](${bbox});
+  node["healthcare"="hospital"](${bbox});
+  node["healthcare"="clinic"](${bbox});
+);
+out body;`;
+
+    try {
+        const resp = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            body: query
+        });
+        const data = await resp.json();
+        const elements = data.elements || [];
+
+        // Remove old OSM markers
+        osmMarkers.forEach(m => map.removeLayer(m));
+        osmMarkers.length = 0;
+
+        const listEl = document.getElementById('osm-list');
+        document.getElementById('osm-count').textContent = `(${elements.length} trouvés)`;
+
+        elements.forEach(el => {
+            if (!el.lat || !el.lon) return;
+            const name = el.tags.name || el.tags['name:fr'] || 'Hôpital / Clinique';
+            const city = el.tags['addr:city'] || el.tags.city || '';
+            const phone = el.tags.phone || el.tags['contact:phone'] || '';
+            const type = el.tags.amenity || el.tags.healthcare || '';
+
+            const marker = L.marker([el.lat, el.lon], {icon: osmIcon})
+                .addTo(map)
+                .bindPopup(`
+                    <div class="popup-name">${name}</div>
+                    ${city ? `<div class="popup-row">Ville: ${city}</div>` : ''}
+                    ${phone ? `<div class="popup-row">Tel: ${phone}</div>` : ''}
+                    <div class="popup-row" style="color:#3498DB; margin-top:0.4rem;">Source: OpenStreetMap</div>
+                `);
+            osmMarkers.push(marker);
+
+            // Add to list
+            const item = document.createElement('div');
+            item.className = 'hospital-item';
+            item.innerHTML = `
+                <div class="hospital-info">
+                    <h3><span class="dot dot-blue"></span>${name}</h3>
+                    ${city ? `<p class="hospital-meta">Ville: ${city}</p>` : ''}
+                    ${phone ? `<p class="hospital-meta">Tel: ${phone}</p>` : ''}
+                    <p class="hospital-meta" style="color:#3498DB;">OpenStreetMap</p>
+                </div>
+                <button onclick="map.setView([${el.lat}, ${el.lon}], 16)" class="btn-map" style="font-size:0.85rem; white-space:nowrap;">Voir carte</button>
+            `;
+            listEl.appendChild(item);
+        });
+
+        document.getElementById('osm-loading').style.display = 'none';
+
+    } catch(e) {
+        document.getElementById('osm-loading').textContent = 'Erreur de chargement OSM. Vérifiez votre connexion.';
+        console.error('OSM error:', e);
+    }
+}
+
+// ── Filter BloodConnect list ─────────────────────────────────────────────────
+function filterList() {
+    const city = document.getElementById('city-filter').value;
+    document.querySelectorAll('#bc-list .hospital-item').forEach(item => {
+        item.style.display = (!city || item.dataset.city === city) ? 'flex' : 'none';
+    });
+}
+
+// ── Toggle layers ────────────────────────────────────────────────────────────
+function toggleLayers() {
+    const val = document.getElementById('source-filter').value;
+    Object.values(bcMarkers).forEach(m => {
+        val === 'osm' ? map.removeLayer(m) : m.addTo(map);
+    });
+    osmMarkers.forEach(m => {
+        val === 'bloodconnect' ? map.removeLayer(m) : m.addTo(map);
+    });
+}
+
+// ── Geolocation ──────────────────────────────────────────────────────────────
+function locateMe() {
+    if (!navigator.geolocation) {
+        alert('Géolocalisation non supportée par votre navigateur.');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        map.setView([lat, lng], 15);
+        if (myMarker) map.removeLayer(myMarker);
+        myMarker = L.marker([lat, lng], {icon: meIcon})
+            .addTo(map)
+            .bindPopup('<div class="popup-name">Votre position GPS</div>')
+            .openPopup();
+    }, () => {
+        alert('Impossible d\'obtenir votre position. Vérifiez les permissions.');
+    });
+}
+
+// ── Focus on BloodConnect hospital ──────────────────────────────────────────
+function focusHospital(id) {
+    const marker = bcMarkers[id];
+    if (marker) {
+        map.setView(marker.getLatLng(), 15);
+        marker.openPopup();
+    }
+}
+
+// ── Auto-load OSM on page load ───────────────────────────────────────────────
+loadOSMHospitals();
+</script>
+{% endblock %}

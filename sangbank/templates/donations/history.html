@@ -30,7 +30,7 @@
 
 {% block content %}
 <div class="history-container animate-in">
-    <h1 class="page-title">📜 Historique des Dons</h1>
+    <h1 class="page-title">Historique des Dons</h1>
     
     <div class="history-card">
         <div class="timeline">
@@ -46,14 +46,14 @@
                         {% if don.is_verified %}
                             <div style="display:flex; align-items:center; gap:0.5rem;">
                                 <a href="{% url 'donation_certificate' don.id %}" class="btn btn-outline" style="padding:0.2rem 0.6rem; font-size:0.75rem;">Voir Certificat</a>
-                                <span class="status-badge status-verified">Verifie ✓</span>
+                                <span class="status-badge status-verified">Verifie</span>
                             </div>
                         {% else %}
                             <span class="status-badge status-pending">En attente</span>
                         {% endif %}
                     </div>
                     {% if don.urgent_request %}
-                        <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:0.5rem;">🚨 Ce don a été fait en réponse à une urgence.</p>
+                        <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:0.5rem;">Ce don a été fait en réponse à une urgence.</p>
                     {% endif %}
                     {% if don.notes %}
                         <div class="timeline-notes">"{{ don.notes }}"</div>

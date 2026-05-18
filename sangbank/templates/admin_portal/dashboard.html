@@ -39,9 +39,10 @@
 <div class="admin-container animate-in">
     <div class="page-title">
         <h1>Dashboard Administrateur</h1>
-        <div style="display:flex; gap:1rem;">
+        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
             <a href="{% url 'admin_donors_list' %}" class="btn btn-outline">Annuaire Donneurs</a>
-            <a href="{% url 'export_donors_csv' %}" class="btn btn-primary">Export CSV</a>
+            <a href="{% url 'export_donors_csv' %}" class="btn btn-outline">Export CSV Donneurs</a>
+            <a href="{% url 'export_pdf_report' %}" class="btn btn-primary" target="_blank" onclick="setTimeout(()=>window.print(),800)">Rapport PDF</a>
         </div>
     </div>
     

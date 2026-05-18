@@ -97,6 +97,32 @@ class DonationForm(forms.ModelForm):
             donor = Donor.objects.get(user__username=username)
         except Donor.DoesNotExist:
             raise forms.ValidationError("Aucun donneur trouve avec ce nom d'utilisateur.")
+        
+        # Check if donor already donated this month
+        donation_date = self.cleaned_data.get('donation_date') or timezone.now().date()
+        from .models import has_donated_this_month
+        
+        # For edit mode, we need to exclude the current instance
+        existing_donation = None
+        month_start = date(donation_date.year, donation_date.month, 1)
+        if donation_date.month == 12:
+            month_end = date(donation_date.year + 1, 1, 1)
+        else:
+            month_end = date(donation_date.year, donation_date.month + 1, 1)
+        
+        from .models import Donation
+        existing_donation = Donation.objects.filter(
+            donor=donor,
+            donation_date__gte=month_start,
+            donation_date__lt=month_end
+        ).exclude(pk=self.instance.pk if self.instance.pk else None).first()
+        
+        if existing_donation:
+            raise forms.ValidationError(
+                f"Ce donneur a deja fait un don ce mois-ci le {existing_donation.donation_date.strftime('%d/%m/%Y')} "
+                f"a {existing_donation.hospital.name}. Un donneur ne peut donner qu'une fois par mois."
+            )
+        
         return username
 
     def save(self, commit=True):

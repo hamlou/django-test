@@ -39,12 +39,12 @@
     .profile-value { font-weight: 600; }
 
     /* Request cards */
-    .request-item { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; transition: border-color 0.2s; }
+    .request-item { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; transition: border-color 0.2s; position: relative; z-index: 1; }
     .request-item:hover { border-color: var(--blood-red); }
     .request-item.critical { border-left: 4px solid var(--danger); }
     .request-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
     .request-hospital { font-weight: 700; font-size: 1.05rem; }
-    .request-meta { display: flex; justify-content: space-between; align-items: flex-end; }
+    .request-meta { display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 2; }
     .progress-bar { width: 180px; height: 6px; background: var(--blood-dark); border-radius: 3px; overflow: hidden; margin-top: 0.3rem; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blood-red), #ff4458); border-radius: 3px; transition: width 0.3s; }
 
@@ -64,7 +64,25 @@
     .right-col { display: flex; flex-direction: column; gap: 1.5rem; }
     .left-col { display: flex; flex-direction: column; gap: 1.5rem; }
     .empty-state { color: var(--text-secondary); text-align: center; padding: 2rem; font-size: 0.95rem; }
+
+    /* Map section */
+    .map-section { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; margin-bottom: 2rem; }
+    .map-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem; }
+    .map-section-header h2 { font-size: 1.3rem; }
+    #dashboard-map { height: 380px; border-radius: 0.75rem; border: 1px solid var(--border-subtle); }
+    .map-legend { display: flex; gap: 1.5rem; font-size: 0.8rem; color: var(--text-secondary); flex-wrap: wrap; margin-top: 0.75rem; }
+    .map-legend span { display: flex; align-items: center; gap: 0.4rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .btn-gps { padding: 0.45rem 0.9rem; background: transparent; border: 1px solid var(--border-subtle); color: var(--white-muted); border-radius: 0.5rem; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); transition: all 0.2s; }
+    .btn-gps:hover { border-color: var(--blood-red); color: white; }
+    /* Leaflet popup dark */
+    .leaflet-popup-content-wrapper { background: #2D0E0E !important; color: white !important; border: 1px solid rgba(192,21,42,0.4) !important; border-radius: 0.75rem !important; }
+    .leaflet-popup-tip { background: #2D0E0E !important; }
+    .leaflet-popup-content { margin: 0.75rem 1rem !important; }
+    .mp-name { font-weight: 700; color: #C0152A; margin-bottom: 0.3rem; font-size: 0.95rem; }
+    .mp-row { font-size: 0.82rem; color: #E8E0E0; margin-bottom: 0.15rem; }
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 {% endblock %}
 
 {% block content %}
@@ -93,9 +111,23 @@
         </div>
         <div class="stat-card">
             <div class="stat-value" style="color: {% if donor.is_eligible %}var(--success){% else %}var(--warning){% endif %};">
-                {% if donor.is_eligible %}✓{% else %}{{ donor.days_until_eligible }}j{% endif %}
+                {% if donor.is_eligible %}OK{% else %}{{ donor.days_until_eligible }}j{% endif %}
             </div>
             <div class="stat-label">{% if donor.is_eligible %}Éligible{% else %}Avant éligibilité{% endif %}</div>
+        </div>
+    </div>
+
+    <!-- Map Section -->
+    <div class="map-section">
+        <div class="map-section-header">
+            <h2>Hôpitaux proches de <span style="color:var(--blood-red);">{{ donor.city }}</span></h2>
+            <button onclick="locateMeDashboard()" class="btn-gps">Utiliser ma position GPS</button>
+        </div>
+        <div id="dashboard-map"></div>
+        <div class="map-legend">
+            <span><span class="legend-dot" style="background:#C0152A;"></span> Hôpitaux BloodConnect</span>
+            <span><span class="legend-dot" style="background:#3498DB;"></span> Hôpitaux OpenStreetMap</span>
+            <span><span class="legend-dot" style="background:#2ECC71;"></span> Votre position</span>
         </div>
     </div>
 
@@ -106,7 +138,7 @@
             <div class="card eligibility-card">
                 {% if donor.is_eligible %}
                 <div class="elig-circle eligible">
-                    <span class="big">✓</span>
+                    <span class="big">OK</span>
                 </div>
                 <p class="elig-status ok">Vous êtes éligible !</p>
                 <p class="elig-sub">Vous pouvez donner votre sang dès aujourd'hui.</p>
@@ -131,15 +163,33 @@
                 <div class="profile-row"><span class="profile-label">Disponibilite</span><span class="profile-value" style="color:{% if donor.availability == 'available' %}var(--success){% elif donor.availability == 'unavailable' %}var(--warning){% else %}var(--text-secondary){% endif %}">{{ donor.availability_display }}</span></div>
             </div>
 
+            <!-- Availability Toggle -->
+            <div class="card" style="padding:1.5rem;">
+                <h3 class="section-title" style="font-size:1.1rem; margin-bottom:1rem;">Changer ma disponibilite</h3>
+                <p style="color:var(--text-secondary); font-size:0.85rem; margin-bottom:1rem;">Les hopitaux verront votre statut lors de la recherche de donneurs.</p>
+                <form method="post" action="{% url 'toggle_availability' %}" style="display:flex; flex-direction:column; gap:0.75rem;">
+                    {% csrf_token %}
+                    <button type="submit" name="status" value="available" class="btn {% if donor.availability == 'available' %}btn-primary{% else %}btn-outline{% endif %}" style="width:100%; justify-content:center; padding:0.75rem;">
+                        {% if donor.availability == 'available' %}✓{% endif %} Disponible
+                    </button>
+                    <button type="submit" name="status" value="unavailable" class="btn {% if donor.availability == 'unavailable' %}btn-primary{% else %}btn-outline{% endif %}" style="width:100%; justify-content:center; padding:0.75rem;">
+                        {% if donor.availability == 'unavailable' %}✓{% endif %} Temporairement indisponible
+                    </button>
+                    <button type="submit" name="status" value="traveling" class="btn {% if donor.availability == 'traveling' %}btn-primary{% else %}btn-outline{% endif %}" style="width:100%; justify-content:center; padding:0.75rem;">
+                        {% if donor.availability == 'traveling' %}✓{% endif %} En deplacement / Occupe
+                    </button>
+                </form>
+            </div>
+
             <!-- My Registrations -->
             {% if my_registrations %}
             <div class="card">
-                <h3 class="section-title">📅 Mes Inscriptions</h3>
+                <h3 class="section-title">Mes Inscriptions</h3>
                 {% for reg in my_registrations %}
                 <div class="campaign-item">
                     <div class="campaign-name">{{ reg.slot.campaign.name }}</div>
-                    <div class="campaign-detail">📍 {{ reg.slot.campaign.location }}</div>
-                    <div class="campaign-detail">🕐 {{ reg.slot.start_time|time:"H:i" }} — {{ reg.slot.end_time|time:"H:i" }} · {{ reg.slot.campaign.date|date:"d M Y" }}</div>
+                    <div class="campaign-detail">{{ reg.slot.campaign.location }}</div>
+                    <div class="campaign-detail">{{ reg.slot.start_time|time:"H:i" }} — {{ reg.slot.end_time|time:"H:i" }} · {{ reg.slot.campaign.date|date:"d M Y" }}</div>
                 </div>
                 {% endfor %}
             </div>
@@ -151,7 +201,7 @@
             <!-- Compatible Urgent Requests -->
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
-                    <h3 class="section-title" style="margin-bottom:0;">🚨 Urgences Compatibles <span class="count-badge">{{ urgent_requests|length }}</span></h3>
+                    <h3 class="section-title" style="margin-bottom:0;">Urgences Compatibles <span class="count-badge">{{ urgent_requests|length }}</span></h3>
                     <form method="get" action="{% url 'donor_dashboard' %}" style="display:flex; gap:0.5rem;">
                         <select name="city" onchange="this.form.submit()" class="btn btn-outline" style="padding:0.3rem 0.5rem; font-size:0.85rem; background:transparent;">
                             <option value="">Toutes les villes</option>
@@ -181,11 +231,21 @@
                             <div class="progress-bar"><div class="progress-fill" style="width:{{ req.fulfillment_percentage }}%"></div></div>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.75rem;">
-                            <span style="color:var(--warning); font-size:0.85rem;">⏰ {{ req.hours_remaining }}h</span>
+                            <span style="color:var(--warning); font-size:0.85rem;">{{ req.hours_remaining }}h</span>
                             {% if req.id in responded_ids %}
-                                <span class="btn btn-outline" style="opacity:0.6; cursor:default; font-size:0.85rem;">Répondu ✓</span>
+                                {% for r_id, r_stat in responded_status.items %}
+                                    {% if r_id == req.id %}
+                                        {% if r_stat == 'pending' %}
+                                            <span class="btn btn-outline" style="opacity:0.8; cursor:default; font-size:0.85rem; color:var(--warning); border-color:var(--warning);">En attente</span>
+                                        {% elif r_stat == 'confirmed' %}
+                                            <span class="btn btn-outline" style="opacity:0.8; cursor:default; font-size:0.85rem; color:var(--success); border-color:var(--success);">Accepté</span>
+                                        {% else %}
+                                            <span class="btn btn-outline" style="opacity:0.8; cursor:default; font-size:0.85rem; color:var(--danger); border-color:var(--danger);">Refusé</span>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
                             {% elif donor.is_eligible %}
-                                <a href="{% url 'respond_to_request' req.id %}" class="btn btn-primary" style="font-size:0.85rem;">Je réponds</a>
+                                <a href="{% url 'respond_to_request' req.id %}" class="btn btn-primary" style="font-size:0.85rem; pointer-events:auto; cursor:pointer;">Je réponds</a>
                             {% else %}
                                 <span class="btn btn-outline" style="opacity:0.4; cursor:default; font-size:0.85rem;">Non éligible</span>
                             {% endif %}
@@ -199,7 +259,7 @@
 
             <!-- Donation History -->
             <div class="card">
-                <h3 class="section-title">📜 Historique des Dons</h3>
+                <h3 class="section-title">Historique des Dons</h3>
                 {% for don in donation_history %}
                 <div class="history-item">
                     <div>
@@ -209,7 +269,7 @@
                     <div style="display:flex; align-items:center; gap:1rem;">
                         {% if don.is_verified %}
                             <a href="{% url 'donation_certificate' don.id %}" title="Voir le certificat" style="color:var(--text-secondary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></a>
-                            <span class="verified-badge">Verifie ✓</span>
+                            <span class="verified-badge">Verifié</span>
                         {% else %}
                             <span class="pending-badge">En attente</span>
                         {% endif %}
@@ -222,14 +282,14 @@
 
             <!-- Upcoming Campaigns -->
             <div class="card">
-                <h3 class="section-title">📢 Campagnes à venir</h3>
+                <h3 class="section-title">Campagnes à venir</h3>
                 {% for camp in upcoming_campaigns %}
                 <div class="campaign-item" style="display:flex; justify-content:space-between; align-items:center;">
                     <div>
                         <div class="campaign-name">{{ camp.name }}</div>
-                        <div class="campaign-detail">📍 {{ camp.location }}, {{ camp.city }} · 📅 {{ camp.date|date:"d M Y" }}</div>
+                        <div class="campaign-detail">{{ camp.location }}, {{ camp.city }} · {{ camp.date|date:"d M Y" }}</div>
                     </div>
-                    <a href="{% url 'campaign_detail' camp.id %}" class="btn btn-outline" style="font-size:0.8rem; white-space:nowrap;">Voir →</a>
+                    <a href="{% url 'campaign_detail' camp.id %}" class="btn btn-outline" style="font-size:0.8rem; white-space:nowrap;">Voir</a>
                 </div>
                 {% empty %}
                 <div class="empty-state">Aucune campagne programmée.</div>
@@ -238,4 +298,130 @@
         </div>
     </div>
 </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function() {
+    // ── City → coordinates (Tunisia) ─────────────────────────────────────────
+    const CITY_COORDS = {
+        'sfax':     [34.7406, 10.7603],
+        'tunis':    [36.8190, 10.1658],
+        'sousse':   [35.8256, 10.6369],
+        'bizerte':  [37.2744, 9.8739],
+        'gabes':    [33.8881, 10.0975],
+        'nabeul':   [36.4561, 10.7376],
+        'ariana':   [36.8625, 10.1956],
+        'monastir': [35.7643, 10.8113],
+        'kairouan': [35.6781, 10.0963],
+        'gafsa':    [34.4250, 8.7842],
+        'sfax':     [34.7406, 10.7603],
+    };
+    function cityCoords(city) {
+        return CITY_COORDS[city.toLowerCase().trim()] || [34.7406, 10.7603];
+    }
+
+    // ── BloodConnect hospitals from Django ────────────────────────────────────
+    const bcHospitals = [
+        {% for h in hospitals %}
+        { id: {{ h.id }}, name: "{{ h.name|escapejs }}", city: "{{ h.city|escapejs }}", phone: "{{ h.phone|escapejs }}", validated: {{ h.is_validated|lower }} },
+        {% endfor %}
+    ];
+
+    const donorCity = "{{ donor.city|escapejs }}";
+    const center = cityCoords(donorCity);
+
+    // ── Init map ──────────────────────────────────────────────────────────────
+    const map = L.map('dashboard-map').setView(center, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap',
+        maxZoom: 19
+    }).addTo(map);
+
+    // ── Icon factory ──────────────────────────────────────────────────────────
+    function makeIcon(color) {
+        return L.divIcon({
+            html: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34">
+                <path fill="${color}" stroke="white" stroke-width="1.5" d="M13 1C7.5 1 3 5.5 3 11c0 7.5 10 22 10 22s10-14.5 10-22c0-5.5-4.5-10-10-10z"/>
+                <rect fill="white" x="10" y="7" width="6" height="2"/>
+                <rect fill="white" x="10" y="11" width="6" height="2"/>
+                <rect fill="white" x="9" y="8" width="2" height="6"/>
+                <rect fill="white" x="15" y="8" width="2" height="6"/>
+            </svg>`,
+            iconSize: [26, 34], iconAnchor: [13, 34], popupAnchor: [0, -34], className: ''
+        });
+    }
+    const bcIcon  = makeIcon('#C0152A');
+    const osmIcon = makeIcon('#3498DB');
+    const meIcon  = makeIcon('#2ECC71');
+
+    // ── Donor position marker ─────────────────────────────────────────────────
+    let myMarker = L.marker(center, { icon: meIcon })
+        .addTo(map)
+        .bindPopup(`<div class="mp-name">Votre position</div><div class="mp-row">${donorCity}</div>`);
+
+    // ── BloodConnect markers ──────────────────────────────────────────────────
+    const bcMarkers = {};
+    bcHospitals.forEach(h => {
+        const c = cityCoords(h.city);
+        const jitter = () => (Math.random() - 0.5) * 0.009;
+        const m = L.marker([c[0] + jitter(), c[1] + jitter()], { icon: bcIcon })
+            .addTo(map)
+            .bindPopup(`
+                <div class="mp-name">${h.name}</div>
+                <div class="mp-row">Ville: ${h.city}</div>
+                <div class="mp-row">Tel: ${h.phone}</div>
+                <div class="mp-row" style="color:${h.validated ? '#2ECC71' : '#F39C12'}; margin-top:0.3rem;">
+                    ${h.validated ? 'Validé BloodConnect' : 'En attente de validation'}
+                </div>
+            `);
+        bcMarkers[h.id] = m;
+    });
+
+    // ── OSM real-time hospitals ───────────────────────────────────────────────
+    const osmMarkers = [];
+
+    async function loadOSM() {
+        // Bounding box for Tunisia
+        const bbox = '30.2,7.5,37.5,11.6';
+        const query = `[out:json][timeout:20];(node["amenity"="hospital"](${bbox});node["amenity"="clinic"](${bbox});node["healthcare"="hospital"](${bbox}););out body;`;
+        try {
+            const res = await fetch('https://overpass-api.de/api/interpreter', {
+                method: 'POST', body: query
+            });
+            const data = await res.json();
+            (data.elements || []).forEach(el => {
+                if (!el.lat || !el.lon) return;
+                const name = el.tags.name || el.tags['name:fr'] || 'Hôpital';
+                const city = el.tags['addr:city'] || '';
+                const phone = el.tags.phone || el.tags['contact:phone'] || '';
+                const m = L.marker([el.lat, el.lon], { icon: osmIcon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div class="mp-name">${name}</div>
+                        ${city  ? `<div class="mp-row">Ville: ${city}</div>` : ''}
+                        ${phone ? `<div class="mp-row">Tel: ${phone}</div>` : ''}
+                        <div class="mp-row" style="color:#3498DB; margin-top:0.3rem;">OpenStreetMap</div>
+                    `);
+                osmMarkers.push(m);
+            });
+        } catch(e) { console.warn('OSM load failed', e); }
+    }
+
+    loadOSM();
+
+    // ── GPS locate ────────────────────────────────────────────────────────────
+    window.locateMeDashboard = function() {
+        if (!navigator.geolocation) { alert('Géolocalisation non supportée.'); return; }
+        navigator.geolocation.getCurrentPosition(pos => {
+            const lat = pos.coords.latitude, lng = pos.coords.longitude;
+            map.setView([lat, lng], 15);
+            map.removeLayer(myMarker);
+            myMarker = L.marker([lat, lng], { icon: meIcon })
+                .addTo(map)
+                .bindPopup('<div class="mp-name">Votre position GPS</div>')
+                .openPopup();
+        }, () => alert('Impossible d\'obtenir votre position GPS.'));
+    };
+})();
+</script>
 {% endblock %}

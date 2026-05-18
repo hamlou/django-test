@@ -12,11 +12,14 @@ from .models import Notification
 @login_required
 def notifications_list(request):
     """Return notifications as JSON for AJAX or render page."""
-    notifs = Notification.objects.filter(user=request.user).order_by('-created_at')[:30]
     from django.shortcuts import render
+    # Get unread count before slicing
+    unread_count = Notification.objects.filter(user=request.user, is_read=False).count()
+    # Get latest 30 notifications
+    notifs = Notification.objects.filter(user=request.user).order_by('-created_at')[:30]
     return render(request, 'notifications/list.html', {
         'notifications': notifs,
-        'unread_count': notifs.filter(is_read=False).count(),
+        'unread_count': unread_count,
     })
 
 

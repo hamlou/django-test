@@ -10,6 +10,30 @@ URGENCY_CHOICES = [
 ]
 
 
+def has_donated_this_month(donor, check_date=None):
+    """
+    Check if a donor has already donated in the same month as check_date.
+    Returns (has_donated: bool, existing_donation: Donation or None)
+    """
+    if check_date is None:
+        check_date = date.today()
+    
+    month_start = date(check_date.year, check_date.month, 1)
+    if check_date.month == 12:
+        month_end = date(check_date.year + 1, 1, 1)
+    else:
+        month_end = date(check_date.year, check_date.month + 1, 1)
+    
+    from donations.models import Donation
+    existing_donation = Donation.objects.filter(
+        donor=donor,
+        donation_date__gte=month_start,
+        donation_date__lt=month_end
+    ).first()
+    
+    return (existing_donation is not None, existing_donation)
+
+
 class UrgentRequest(models.Model):
     STATUS_CHOICES = [('open', 'Ouvert'), ('fulfilled', 'Satisfait'), ('closed', 'Ferme')]
     hospital = models.ForeignKey(Hospital, on_delete=models.CASCADE, related_name='urgent_requests')

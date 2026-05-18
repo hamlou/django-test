@@ -100,9 +100,158 @@ def validate_hospital(request, hospital_id):
     return redirect('admin_dashboard')
 
 
-# -----------------------------------------------
-#  CSV EXPORTS
-# -----------------------------------------------
+@login_required
+@user_passes_test(is_admin)
+def export_pdf_report(request):
+    """Export a PDF report with recent donations and validated hospitals."""
+    from django.utils import timezone
+
+    recent_donations = Donation.objects.select_related(
+        'donor__user', 'hospital'
+    ).order_by('-donation_date')[:50]
+
+    validated_hospitals = Hospital.objects.filter(
+        is_validated=True
+    ).order_by('city', 'name')
+
+    today = date.today()
+
+    # Build HTML for the PDF
+    html = f"""<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Rapport BloodConnect — {today}</title>
+<style>
+  * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+  body {{ font-family: Arial, sans-serif; font-size: 12px; color: #1a0a0a; background: white; padding: 30px; }}
+  .header {{ text-align: center; border-bottom: 3px solid #C0152A; padding-bottom: 16px; margin-bottom: 24px; }}
+  .header h1 {{ font-size: 24px; color: #C0152A; margin-bottom: 4px; }}
+  .header p {{ color: #666; font-size: 11px; }}
+  .stats-row {{ display: flex; gap: 16px; margin-bottom: 24px; }}
+  .stat-box {{ flex: 1; border: 1px solid #ddd; border-radius: 6px; padding: 12px; text-align: center; }}
+  .stat-box .val {{ font-size: 28px; font-weight: bold; color: #C0152A; }}
+  .stat-box .lbl {{ font-size: 10px; color: #666; text-transform: uppercase; margin-top: 4px; }}
+  h2 {{ font-size: 15px; color: #C0152A; border-left: 4px solid #C0152A; padding-left: 10px; margin-bottom: 12px; margin-top: 24px; }}
+  table {{ width: 100%; border-collapse: collapse; margin-bottom: 8px; }}
+  th {{ background: #C0152A; color: white; padding: 8px 10px; text-align: left; font-size: 11px; }}
+  td {{ padding: 7px 10px; border-bottom: 1px solid #eee; font-size: 11px; }}
+  tr:nth-child(even) td {{ background: #fdf5f5; }}
+  .badge {{ display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; }}
+  .badge-verified {{ background: #d4edda; color: #155724; }}
+  .badge-pending {{ background: #fff3cd; color: #856404; }}
+  .badge-validated {{ background: #d4edda; color: #155724; }}
+  .footer {{ margin-top: 32px; border-top: 1px solid #ddd; padding-top: 12px; text-align: center; color: #999; font-size: 10px; }}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>BloodConnect — Rapport Administrateur</h1>
+  <p>Généré le {today.strftime('%d %B %Y')} &nbsp;|&nbsp; Plateforme de don de sang — Tunisie</p>
+</div>
+
+<div class="stats-row">
+  <div class="stat-box">
+    <div class="val">{Donor.objects.count()}</div>
+    <div class="lbl">Donneurs inscrits</div>
+  </div>
+  <div class="stat-box">
+    <div class="val">{Donation.objects.count()}</div>
+    <div class="lbl">Dons enregistrés</div>
+  </div>
+  <div class="stat-box">
+    <div class="val">{Hospital.objects.filter(is_validated=True).count()}</div>
+    <div class="lbl">Hôpitaux validés</div>
+  </div>
+  <div class="stat-box">
+    <div class="val">{UrgentRequest.objects.filter(status='open').count()}</div>
+    <div class="lbl">Urgences actives</div>
+  </div>
+</div>
+
+<h2>Derniers dons enregistrés</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Donneur</th>
+      <th>Groupe</th>
+      <th>Hôpital</th>
+      <th>Ville</th>
+      <th>Date du don</th>
+      <th>Statut</th>
+    </tr>
+  </thead>
+  <tbody>"""
+
+    for i, don in enumerate(recent_donations, 1):
+        status_badge = (
+            '<span class="badge badge-verified">Vérifié</span>'
+            if don.is_verified else
+            '<span class="badge badge-pending">En attente</span>'
+        )
+        html += f"""
+    <tr>
+      <td>{i}</td>
+      <td>{don.donor.user.get_full_name() or don.donor.user.username}</td>
+      <td><strong>{don.donor.blood_group}</strong></td>
+      <td>{don.hospital.name}</td>
+      <td>{don.hospital.city}</td>
+      <td>{don.donation_date.strftime('%d/%m/%Y')}</td>
+      <td>{status_badge}</td>
+    </tr>"""
+
+    if not recent_donations:
+        html += '<tr><td colspan="7" style="text-align:center; color:#999;">Aucun don enregistré.</td></tr>'
+
+    html += f"""
+  </tbody>
+</table>
+
+<h2>Hôpitaux validés ({validated_hospitals.count()})</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Nom de l'hôpital</th>
+      <th>Ville</th>
+      <th>Téléphone</th>
+      <th>N° Agrément</th>
+      <th>Statut</th>
+    </tr>
+  </thead>
+  <tbody>"""
+
+    for i, h in enumerate(validated_hospitals, 1):
+        html += f"""
+    <tr>
+      <td>{i}</td>
+      <td><strong>{h.name}</strong></td>
+      <td>{h.city}</td>
+      <td>{h.phone}</td>
+      <td>{h.approval_number}</td>
+      <td><span class="badge badge-validated">Validé</span></td>
+    </tr>"""
+
+    if not validated_hospitals:
+        html += '<tr><td colspan="6" style="text-align:center; color:#999;">Aucun hôpital validé.</td></tr>'
+
+    html += f"""
+  </tbody>
+</table>
+
+<div class="footer">
+  BloodConnect — Rapport généré automatiquement le {today.strftime('%d/%m/%Y')} &nbsp;|&nbsp; Confidentiel
+</div>
+</body>
+</html>"""
+
+    response = HttpResponse(html, content_type='text/html; charset=utf-8')
+    response['Content-Disposition'] = f'inline; filename="rapport_bloodconnect_{today}.html"'
+    return response
+
+
+
 
 @login_required
 @user_passes_test(is_admin)

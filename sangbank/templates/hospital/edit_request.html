@@ -26,7 +26,7 @@
 {% block content %}
 <div class="form-container animate-in">
     <div class="form-card">
-        <h2>✏️ Modifier la Demande <span class="badge-blood" data-group="{{ urgent_request.blood_group }}" style="font-size:0.9rem; margin-left:auto;">{{ urgent_request.blood_group }}</span></h2>
+        <h2>Modifier la Demande <span class="badge-blood" data-group="{{ urgent_request.blood_group }}" style="font-size:0.9rem; margin-left:auto;">{{ urgent_request.blood_group }}</span></h2>
         <p class="form-subtitle">Mettez à jour les informations de cette urgence.</p>
 
         {% if form.errors %}
@@ -54,13 +54,8 @@
             </div>
             
             <div class="form-group">
-                <label>Description Médicale</label>
-                {{ form.description }}
-            </div>
-
-            <div class="form-check">
-                {{ form.is_critical }}
-                <label for="id_request_critical">URGENCE CRITIQUE (Pronostic vital engagé)</label>
+                <label>Niveau d'urgence</label>
+                {{ form.urgency }}
             </div>
 
             <button type="submit" class="btn-submit">Enregistrer les modifications</button>

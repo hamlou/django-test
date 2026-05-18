@@ -72,8 +72,8 @@
                     <span style="background:var(--warning); color:white; padding:2px 8px; border-radius:12px; font-size:0.7rem; font-weight:700;">URGENT</span>
                     {% endif %}
                 </div>
-                <p>📍 {{ req.hospital.address }}, {{ req.hospital.city }}</p>
-                <p>📞 {{ req.hospital.phone }}</p>
+                <p>Lieu: {{ req.hospital.address }}, {{ req.hospital.city }}</p>
+                <p>Tel: {{ req.hospital.phone }}</p>
             </div>
             <div class="blood-badge-large">{{ req.blood_group }}</div>
         </div>
@@ -89,9 +89,9 @@
         
         <div class="card-bottom">
             <div class="deadline">
-                <span>⏱️</span> Expire dans {{ req.hours_remaining }}h ({{ req.deadline|date:"d M H:i" }})
+                <span>Deadline:</span> Expire dans {{ req.hours_remaining }}h ({{ req.deadline|date:"d M H:i" }})
             </div>
-            {% if user.is_authenticated and hasattr(user, 'donor') %}
+            {% if user.is_authenticated and user.donor %}
                 <a href="{% url 'respond_to_request' req.id %}" class="btn btn-primary" style="padding:0.75rem 1.5rem;">Je suis disponible</a>
             {% else %}
                 <a href="{% url 'login' %}" class="btn btn-outline" style="padding:0.75rem 1.5rem;">Connectez-vous pour répondre</a>
@@ -100,7 +100,7 @@
     </div>
     {% empty %}
     <div class="empty-state">
-        <span style="font-size:3rem; margin-bottom:1rem; display:block;">🌟</span>
+        <span style="font-size:3rem; margin-bottom:1rem; display:block;"></span>
         <h3>Aucune urgence signalée.</h3>
         <p>Il n'y a actuellement aucune demande de sang urgente dans notre réseau. Merci à tous nos héros !</p>
     </div>

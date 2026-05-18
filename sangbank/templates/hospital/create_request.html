@@ -26,12 +26,16 @@
 {% block content %}
 <div class="form-container animate-in">
     <div class="form-card">
-        <h2>🚨 Publier une Urgence</h2>
+        <h2> Publier une Urgence</h2>
         <p class="form-subtitle">L'alerte sera envoyée immédiatement aux donneurs compatibles.</p>
 
         {% if form.errors %}
         <ul class="error-list">
-            {% for field, errors in form.errors.items %}{% for error in errors %}<li>{{ error }}</li>{% endfor %}{% endfor %}
+            {% for field, errors in form.errors.items %}
+                {% for error in errors %}
+                    <li><strong>{% if field != '__all__' %}{{ field }}:{% endif %}</strong> {{ error }}</li>
+                {% endfor %}
+            {% endfor %}
         </ul>
         {% endif %}
 
@@ -57,10 +61,10 @@
                 <label>Description Médicale</label>
                 {{ form.description }}
             </div>
-
-            <div class="form-check">
-                {{ form.is_critical }}
-                <label for="id_request_critical">URGENCE CRITIQUE (Pronostic vital engagé)</label>
+            
+            <div class="form-group">
+                <label>Niveau d'urgence</label>
+                {{ form.urgency }}
             </div>
 
             <button type="submit" class="btn-submit">Publier la demande</button>

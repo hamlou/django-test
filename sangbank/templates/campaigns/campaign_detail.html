@@ -57,14 +57,14 @@
         
         <div class="meta-grid">
             <div class="meta-item">
-                <div class="meta-icon">📍</div>
+                <div class="meta-icon"></div>
                 <div class="meta-content">
                     <h4>Lieu de collecte</h4>
                     <p>{{ campaign.location }}<br>{{ campaign.city }}</p>
                 </div>
             </div>
             <div class="meta-item">
-                <div class="meta-icon">🩸</div>
+                <div class="meta-icon"></div>
                 <div class="meta-content">
                     <h4>Groupes ciblés</h4>
                     <p>
@@ -91,9 +91,9 @@
                         <div class="registered-box">
                             {% with reg=donor_registrations|get_item:slot.id %}
                                 {% if reg.status == 'confirmed' %}
-                                    <p style="color:var(--success);">✓ Inscription confirmée</p>
+                                    <p style="color:var(--success);">Inscription confirmée</p>
                                 {% elif reg.status == 'pending' %}
-                                    <p style="color:var(--warning);">⏳ En attente de confirmation</p>
+                                    <p style="color:var(--warning);">En attente de confirmation</p>
                                 {% endif %}
                             {% endwith %}
                             <form method="post" action="{% url 'cancel_registration' donor_registrations|get_item:slot.id|get_attr:'id' %}">
@@ -107,7 +107,7 @@
                         <div class="slot-time">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</div>
                         <div class="slot-capacity">{{ slot.available_spots }} places restantes sur {{ slot.capacity }}</div>
                         
-                        {% if user.is_authenticated and hasattr(user, 'donor') %}
+                        {% if user.is_authenticated and user.donor %}
                             {% if slot.is_full %}
                                 <div class="btn-full">Complet</div>
                             {% else %}

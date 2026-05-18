@@ -22,6 +22,12 @@
     .status-pending { background: rgba(243,156,18,0.2); color: var(--warning); border: 1px solid rgba(243,156,18,0.4); }
     .status-confirmed { background: rgba(46,204,113,0.2); color: var(--success); border: 1px solid rgba(46,204,113,0.4); }
     .status-cancelled { background: rgba(231,76,60,0.2); color: var(--danger); border: 1px solid rgba(231,76,60,0.4); }
+    
+    .donor-status-tag { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-left: 0.5rem; }
+    .tag-available { background: rgba(46,204,113,0.15); color: var(--success); border: 1px solid rgba(46,204,113,0.3); }
+    .tag-unavailable { background: rgba(243,156,18,0.15); color: var(--warning); border: 1px solid rgba(243,156,18,0.3); }
+    .tag-eligible { background: rgba(46,204,113,0.15); color: var(--success); border: 1px solid rgba(46,204,113,0.3); }
+    .tag-ineligible { background: rgba(231,76,60,0.15); color: var(--danger); border: 1px solid rgba(231,76,60,0.3); }
 </style>
 {% endblock %}
 
@@ -55,8 +61,25 @@
     {% for resp in responses %}
     <div class="resp-card">
         <div class="resp-info">
-            <h3>{{ resp.donor.user.get_full_name|default:resp.donor.user.username }} <span style="font-size:0.9rem; color:var(--text-secondary); font-family:var(--font-mono);">[{{ resp.donor.blood_group }}]</span></h3>
-            <p class="resp-meta">📞 {{ resp.donor.phone }} · 📍 {{ resp.donor.city }} · Répondu il y a {{ resp.responded_at|timesince }}</p>
+            <h3>
+                {{ resp.donor.user.get_full_name|default:resp.donor.user.username }} 
+                <span style="font-size:0.9rem; color:var(--text-secondary); font-family:var(--font-mono);">[{{ resp.donor.blood_group }}]</span>
+                {% if resp.donor.is_active_donor %}
+                    <span class="donor-status-tag tag-available">Disponible</span>
+                {% else %}
+                    <span class="donor-status-tag tag-unavailable">{{ resp.donor.availability_display }}</span>
+                {% endif %}
+                {% if resp.donor.is_eligible %}
+                    <span class="donor-status-tag tag-eligible">Eligible</span>
+                {% else %}
+                    <span class="donor-status-tag tag-ineligible">Ineligible ({{ resp.donor.days_until_eligible }}j)</span>
+                {% endif %}
+            </h3>
+            <p class="resp-meta">Tel: {{ resp.donor.phone }} · Ville: {{ resp.donor.city }} · Repondu il y a {{ resp.responded_at|timesince }}</p>
+            <p class="resp-meta">Dons totaux: {{ resp.donor.total_donations }} · Badge: {{ resp.donor.badge_tier }}</p>
+            {% if not resp.donor.is_eligible %}
+                <p class="resp-meta" style="color:var(--warning);">Prochain don possible: {{ resp.donor.next_eligible_date|date:"d M Y" }}</p>
+            {% endif %}
             {% if resp.notes %}
                 <div class="resp-notes">"{{ resp.notes }}"</div>
             {% endif %}
@@ -73,8 +96,15 @@
             <form method="post" class="resp-actions">
                 {% csrf_token %}
                 <input type="hidden" name="response_id" value="{{ resp.id }}">
-                <button type="submit" name="action" value="confirm" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:0.85rem; background:var(--success);">Confirmer</button>
-                <button type="submit" name="action" value="cancel" class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.85rem; color:var(--danger); border-color:var(--danger);">Annuler</button>
+                <button type="submit" name="action" value="confirm" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:0.85rem; background:var(--success);">Valider</button>
+                <button type="submit" name="action" value="cancel" class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.85rem; color:var(--danger); border-color:var(--danger);">Rejeter</button>
+                <button type="submit" name="action" value="register_donation" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:0.85rem;">Enregistrer Don</button>
+            </form>
+            {% elif resp.status == 'confirmed' %}
+            <form method="post" class="resp-actions">
+                {% csrf_token %}
+                <input type="hidden" name="response_id" value="{{ resp.id }}">
+                <button type="submit" name="action" value="register_donation" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:0.85rem;">Enregistrer Don</button>
             </form>
             {% endif %}
         </div>

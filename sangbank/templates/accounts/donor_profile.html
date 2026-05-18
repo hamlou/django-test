@@ -22,7 +22,7 @@
 
 {% block content %}
 <div class="profile-container animate-in">
-    <h1>✏️ Mon Profil</h1>
+    <h1>Mon Profil</h1>
     <div class="card" style="padding: 2rem;">
         {% if form.errors %}
         <ul class="error-list">
@@ -46,13 +46,16 @@
                 <div class="form-group"><label>Ville</label>{{ form.city }}</div>
             </div>
             <div class="form-group"><label>Téléphone</label>{{ form.phone }}</div>
-            <div class="form-check">
-                {{ form.is_active_donor }}
-                <label for="id_is_active_donor">Donneur actif (décocher pour désactiver temporairement)</label>
+            <div class="form-group">
+                <label>Disponibilité pour donner du sang</label>
+                {{ form.availability }}
+                <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:0.5rem;">
+                    Les hôpitaux verront votre statut de disponibilité lors de la recherche de donneurs.
+                </p>
             </div>
             <button type="submit" class="btn-save">Enregistrer les modifications</button>
         </form>
     </div>
-    <div style="text-align:center; margin-top:1rem;"><a href="{% url 'donor_dashboard' %}" style="color:var(--text-secondary);">← Retour au tableau de bord</a></div>
+    <div style="text-align:center; margin-top:1rem;"><a href="{% url 'donor_dashboard' %}" style="color:var(--text-secondary);">Retour au tableau de bord</a></div>
 </div>
 {% endblock %}

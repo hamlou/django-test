@@ -48,10 +48,10 @@
             <p>{{ urgent_request.hospital.name }} -- {{ urgent_request.quantity_needed }} poches requises</p>
         </div>
         <div class="score-legend">
-            <span>🩸 Compatibilite: 40pts</span>
-            <span>✓ Eligibilite: 25pts</span>
-            <span>🟢 Disponibilite: 20pts</span>
-            <span>📍 Meme ville: 15pts</span>
+            <span>Compatibilite: 40pts</span>
+            <span>Eligibilite: 25pts</span>
+            <span>Disponibilite: 20pts</span>
+            <span>Meme ville: 15pts</span>
         </div>
     </div>
 
@@ -70,9 +70,9 @@
                     {% if donor.city|lower == urgent_request.hospital.city|lower %}<span class="tag tag-samecity">{{ donor.city }}</span>{% endif %}
                 </h3>
                 <div class="donor-meta">
-                    <span>📍 {{ donor.city }}</span>
-                    <span>📞 {{ donor.phone }}</span>
-                    <span>🏅 {{ donor.badge_tier }} ({{ donor.total_donations }} dons)</span>
+                    <span>Ville: {{ donor.city }}</span>
+                    <span>Tel: {{ donor.phone }}</span>
+                    <span>Badge: {{ donor.badge_tier }} ({{ donor.total_donations }} dons)</span>
                 </div>
             </div>
         </div>
@@ -86,7 +86,7 @@
     </div>
     {% empty %}
     <div style="text-align:center; padding:4rem; background:var(--blood-deep); border:1px dashed var(--border-subtle); border-radius:1rem; color:var(--text-secondary);">
-        <span style="font-size:3rem; display:block; margin-bottom:1rem;">🔍</span>
+        <span style="font-size:3rem; display:block; margin-bottom:1rem;"></span>
         <h3>Aucun donneur compatible trouve</h3>
         <p>Il n'y a actuellement aucun donneur inscrit avec un groupe sanguin compatible.</p>
     </div>

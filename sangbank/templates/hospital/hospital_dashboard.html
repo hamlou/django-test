@@ -165,17 +165,29 @@
             <div class="card">
                 <h3 class="card-title">Dernières Réponses Donneurs</h3>
                 {% for resp in recent_responses %}
-                <div class="resp-item">
-                    <div>
-                        <div class="resp-name">{{ resp.donor.user.get_full_name }} <span class="resp-group">[{{ resp.donor.blood_group }}]</span></div>
-                        <div style="font-size:0.8rem; color:var(--text-secondary);">Pour demande: {{ resp.urgent_request.blood_group }} ({{ resp.responded_at|timesince }})</div>
+                <div class="resp-item" style="flex-direction:column; align-items:flex-start;">
+                    <div style="display:flex; justify-content:space-between; width:100%;">
+                        <div>
+                            <div class="resp-name">{{ resp.donor.user.get_full_name }} <span class="resp-group">[{{ resp.donor.blood_group }}]</span></div>
+                            <div style="font-size:0.8rem; color:var(--text-secondary);">Pour demande: {{ resp.urgent_request.blood_group }} ({{ resp.responded_at|timesince }})</div>
+                        </div>
+                        {% if resp.status == 'pending' %}
+                            <span style="color:var(--warning); font-size:0.85rem;">En attente</span>
+                        {% elif resp.status == 'confirmed' %}
+                            <span style="color:var(--success); font-size:0.85rem; font-weight:700;">Confirmé</span>
+                        {% else %}
+                            <span style="color:var(--danger); font-size:0.85rem;">Annulé</span>
+                        {% endif %}
                     </div>
                     {% if resp.status == 'pending' %}
-                        <span style="color:var(--warning); font-size:0.85rem;">En attente</span>
-                    {% elif resp.status == 'confirmed' %}
-                        <span style="color:var(--success); font-size:0.85rem; font-weight:700;">Confirmé</span>
-                    {% else %}
-                        <span style="color:var(--danger); font-size:0.85rem;">Annulé</span>
+                    <div style="margin-top:0.5rem; width:100%; display:flex; justify-content:flex-end;">
+                        <form method="post" action="{% url 'hospital_dashboard' %}" style="display:flex; gap:0.5rem;">
+                            {% csrf_token %}
+                            <input type="hidden" name="response_id" value="{{ resp.id }}">
+                            <button type="submit" name="action" value="confirm" class="btn btn-primary" style="padding:0.3rem 0.6rem; font-size:0.75rem; background:var(--success);">Accepter</button>
+                            <button type="submit" name="action" value="cancel" class="btn btn-outline" style="padding:0.3rem 0.6rem; font-size:0.75rem; color:var(--danger); border-color:var(--danger);">Refuser</button>
+                        </form>
+                    </div>
                     {% endif %}
                 </div>
                 {% empty %}
@@ -198,7 +210,7 @@
                         {% else %}
                             <span style="color:var(--text-secondary); font-size:0.75rem;">PASSÉE</span>
                         {% endif %}
-                        <a href="{% url 'manage_campaign' camp.id %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.2rem 0.5rem;">Gérer →</a>
+                        <a href="{% url 'manage_campaign' camp.id %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.2rem 0.5rem;">Gérer</a>
                     </div>
                 </div>
                 {% empty %}

@@ -40,15 +40,15 @@
     <div class="campaign-grid">
         {% for camp in campaigns %}
         <div class="campaign-card">
-            <div class="campaign-banner">🩸</div>
+            <div class="campaign-banner"></div>
             <div class="campaign-body">
                 <h2 class="campaign-title">{{ camp.name }}</h2>
                 <div class="campaign-hospital">{{ camp.hospital.name }}</div>
                 
                 <div class="campaign-meta">
-                    <div class="meta-item"><span>📅</span> {{ camp.date|date:"l d F Y" }}</div>
-                    <div class="meta-item"><span>📍</span> {{ camp.location }}, {{ camp.city }}</div>
-                    <div class="meta-item"><span>🕒</span> {{ camp.slots.count }} créneaux disponibles</div>
+                    <div class="meta-item"><span></span> {{ camp.date|date:"l d F Y" }}</div>
+                    <div class="meta-item"><span></span> {{ camp.location }}, {{ camp.city }}</div>
+                    <div class="meta-item"><span></span> {{ camp.slots.count }} créneaux disponibles</div>
                 </div>
                 
                 <div class="campaign-footer">
@@ -58,7 +58,7 @@
         </div>
         {% empty %}
         <div class="empty-state">
-            <span style="font-size:3rem; margin-bottom:1rem; display:block;">📅</span>
+            <span style="font-size:3rem; margin-bottom:1rem; display:block;"></span>
             <h3>Aucune campagne programmée.</h3>
             <p>Revenez bientôt pour découvrir les prochaines collectes de sang organisées par nos hôpitaux partenaires.</p>
         </div>

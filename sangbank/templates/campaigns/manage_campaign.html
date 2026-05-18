@@ -41,8 +41,8 @@
         <div class="header-title">
             <div>
                 <h1>{{ campaign.name }}</h1>
-                <p class="header-meta">📍 {{ campaign.location }}, {{ campaign.city }}</p>
-                <p class="header-meta">📅 {{ campaign.date|date:"l d F Y" }}</p>
+                <p class="header-meta">Lieu: {{ campaign.location }}, {{ campaign.city }}</p>
+                <p class="header-meta">Date: {{ campaign.date|date:"l d F Y" }}</p>
             </div>
             {% if campaign.is_active %}
                 <div class="status-active">ACTIVE</div>
@@ -80,14 +80,14 @@
                         </td>
                         <td><span class="badge-blood" data-group="{{ reg.donor.blood_group }}">{{ reg.donor.blood_group }}</span></td>
                         <td>
-                            <div class="donor-contact">📞 {{ reg.donor.phone }}</div>
-                            <div class="donor-contact">✉️ {{ reg.donor.user.email }}</div>
+                            <div class="donor-contact">Tel: {{ reg.donor.phone }}</div>
+                            <div class="donor-contact">Email: {{ reg.donor.user.email }}</div>
                         </td>
                         <td>
                             {% if reg.attended == True %}
-                                <span class="badge-present">Présent ✓</span>
+                                <span class="badge-present">Present</span>
                             {% elif reg.attended == False %}
-                                <span class="badge-absent">Absent ✗</span>
+                                <span class="badge-absent">Absent</span>
                             {% else %}
                                 <form method="post" style="display:inline;">
                                     {% csrf_token %}
