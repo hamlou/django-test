@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Répondre à une urgence — BloodConnect{% endblock %}
+{% block extra_css %}
+<style>
+    .respond-container { max-width: 600px; margin: 3rem auto; padding: 0 2rem; }
+    .respond-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2.5rem; text-align: center; }
+    .req-hospital { font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .req-detail { color: var(--text-secondary); margin-bottom: 2rem; }
+    .form-group { text-align: left; margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.85rem; color: var(--white-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-control { width: 100%; padding: 0.85rem; background: var(--blood-dark); border: 1px solid var(--border-subtle); border-radius: 0.5rem; color: white; font-family: var(--font-body); resize: vertical; }
+    .form-control:focus { outline: none; border-color: var(--blood-red); }
+    .btn-confirm { width: 100%; padding: 1rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); }
+    .btn-confirm:hover { background: var(--blood-crimson); transform: translateY(-2px); box-shadow: 0 10px 25px rgba(192,21,42,0.3); }
+    .info-box { background: rgba(0,0,0,0.2); border: 1px dashed var(--border-subtle); padding: 1rem; border-radius: 0.5rem; margin-bottom: 2rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="respond-container animate-in">
+    <div class="respond-card">
+        <div class="info-box">
+            <h2 class="req-hospital">{{ urgent_request.hospital.name }}</h2>
+            <p class="req-detail">A besoin en urgence de <strong>{{ urgent_request.quantity_needed }} poches</strong> de sang <span class="badge-blood" data-group="{{ urgent_request.blood_group }}">{{ urgent_request.blood_group }}</span></p>
+            <p style="font-size:0.9rem; color:var(--text-secondary);">Date limite : {{ urgent_request.deadline|date:"d M Y H:i" }}</p>
+        </div>
+
+        <p style="margin-bottom:1.5rem; line-height:1.6;">En confirmant, vous vous engagez à vous rendre le plus rapidement possible à cet hôpital pour effectuer votre don.</p>
+        
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Message pour l'hôpital (optionnel)</label>
+                <textarea name="notes" class="form-control" rows="3" placeholder="Ex: J'arrive dans 30 minutes, je suis en chemin..."></textarea>
+            </div>
+            <button type="submit" class="btn-confirm">Je confirme ma disponibilité</button>
+        </form>
+        <div style="margin-top:1.5rem;"><a href="{% url 'donor_dashboard' %}" style="color:var(--text-secondary);">Annuler et retourner au tableau de bord</a></div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,500 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Portail central — Accédez à Magasin ERP et SangBank BloodConnect depuis un espace unifié.">
+    <title>Portail Central — ERP & SangBank</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fraunces:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --magasin-primary: #4f46e5;
+            --magasin-glow: rgba(79, 70, 229, 0.3);
+            --blood-primary: #C0152A;
+            --blood-glow: rgba(192, 21, 42, 0.3);
+            --bg: #0a0a0f;
+            --surface: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Glowing orbs */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            pointer-events: none;
+            animation: drift 20s ease-in-out infinite;
+        }
+        .orb-1 { width: 500px; height: 500px; background: var(--magasin-primary); top: -100px; left: -100px; animation-delay: 0s; }
+        .orb-2 { width: 400px; height: 400px; background: var(--blood-primary); bottom: -100px; right: -100px; animation-delay: -10s; }
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(30px, -30px); }
+            66% { transform: translate(-20px, 20px); }
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top bar */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 3rem;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 10, 15, 0.8);
+        }
+        .topbar-logo {
+            font-family: 'Fraunces', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a78bfa, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+        }
+        .topbar-auth {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .btn-ghost {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: color 0.2s, background 0.2s;
+        }
+        .btn-ghost:hover { color: var(--text); background: var(--surface); }
+        .btn-solid {
+            background: var(--magasin-primary);
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.5rem 1.25rem;
+            border-radius: 0.5rem;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .btn-solid:hover { opacity: 0.9; transform: translateY(-1px); }
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: var(--text);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .avatar {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--magasin-primary), #818cf8);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.85rem; color: white;
+        }
+        .logout-btn {
+            background: none; border: 1px solid rgba(239,68,68,0.3);
+            color: #f87171; padding: 0.3rem 0.75rem;
+            border-radius: 0.4rem; font-size: 0.85rem; font-weight: 500;
+            cursor: pointer; font-family: inherit; transition: all 0.2s;
+        }
+        .logout-btn:hover { background: rgba(239,68,68,0.15); }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 6rem 2rem 4rem;
+            flex: 1;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(167, 139, 250, 0.1);
+            border: 1px solid rgba(167, 139, 250, 0.25);
+            color: #a78bfa;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.35rem 1rem;
+            border-radius: 2rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 2rem;
+            animation: fadeSlideIn 0.6s ease both;
+        }
+        .hero-badge::before { content: '●'; font-size: 0.5rem; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .hero h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            animation: fadeSlideIn 0.7s 0.1s ease both;
+        }
+        .hero h1 span.grad-magasin {
+            background: linear-gradient(135deg, #a78bfa, #4f46e5);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero h1 span.grad-blood {
+            background: linear-gradient(135deg, #C0152A, #ff4458);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            max-width: 540px;
+            margin: 0 auto 3.5rem;
+            line-height: 1.7;
+            animation: fadeSlideIn 0.7s 0.2s ease both;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* App Cards */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 2rem 6rem;
+            animation: fadeSlideIn 0.7s 0.3s ease both;
+        }
+
+        .app-card {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            text-decoration: none;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s, box-shadow 0.3s;
+        }
+        .app-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.3s;
+            border-radius: inherit;
+        }
+        .app-card:hover {
+            transform: translateY(-8px) scale(1.01);
+        }
+
+        /* Magasin card */
+        .card-magasin { border-color: rgba(79, 70, 229, 0.3); }
+        .card-magasin::before { background: radial-gradient(ellipse at top left, rgba(79,70,229,0.12), transparent 60%); }
+        .card-magasin:hover { border-color: rgba(79, 70, 229, 0.7); box-shadow: 0 0 40px rgba(79,70,229,0.2), 0 20px 60px rgba(0,0,0,0.4); }
+        .card-magasin:hover::before { opacity: 1; }
+
+        /* SangBank card */
+        .card-blood { border-color: rgba(192, 21, 42, 0.3); }
+        .card-blood::before { background: radial-gradient(ellipse at top left, rgba(192,21,42,0.12), transparent 60%); }
+        .card-blood:hover { border-color: rgba(192, 21, 42, 0.7); box-shadow: 0 0 40px rgba(192,21,42,0.2), 0 20px 60px rgba(0,0,0,0.4); }
+        .card-blood:hover::before { opacity: 1; }
+
+        .card-icon {
+            width: 60px; height: 60px;
+            border-radius: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.75rem;
+            position: relative;
+            z-index: 1;
+        }
+        .icon-magasin { background: rgba(79, 70, 229, 0.15); border: 1px solid rgba(79,70,229,0.3); }
+        .icon-blood { background: rgba(192, 21, 42, 0.15); border: 1px solid rgba(192,21,42,0.3); }
+
+        .card-body { position: relative; z-index: 1; }
+        .card-body h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-family: 'Fraunces', serif;
+            letter-spacing: -0.02em;
+        }
+        .card-body p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            position: relative;
+            z-index: 1;
+        }
+        .tag {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.25rem 0.65rem;
+            border-radius: 2rem;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .tag-magasin { background: rgba(79,70,229,0.15); color: #a78bfa; border: 1px solid rgba(79,70,229,0.25); }
+        .tag-blood { background: rgba(192,21,42,0.15); color: #ff6b7a; border: 1px solid rgba(192,21,42,0.25); }
+
+        .card-cta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+            margin-top: 0.5rem;
+        }
+        .cta-text {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .cta-magasin { color: #818cf8; }
+        .cta-blood { color: #ff6b7a; }
+        .cta-arrow {
+            display: flex; align-items: center; justify-content: center;
+            width: 36px; height: 36px; border-radius: 50%;
+            font-size: 1.1rem;
+            transition: transform 0.2s;
+        }
+        .arrow-magasin { background: rgba(79,70,229,0.2); color: #818cf8; }
+        .arrow-blood { background: rgba(192,21,42,0.2); color: #ff6b7a; }
+        .app-card:hover .cta-arrow { transform: translateX(4px); }
+
+        /* Status badges */
+        .status-dot {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-size: 0.75rem; color: var(--text-muted); font-weight: 500;
+        }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem 3rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Toast messages */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: rgba(30,41,59,0.95);
+            border: 1px solid var(--border);
+            border-left-width: 4px;
+            padding: 0.9rem 1.5rem;
+            border-radius: 0.5rem;
+            backdrop-filter: blur(12px);
+            animation: slideIn 0.3s ease-out forwards, fadeOut 0.5s ease-in 4.5s forwards;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+
+        @media (max-width: 640px) {
+            .topbar { padding: 1rem 1.5rem; }
+            .hero { padding: 4rem 1.5rem 2rem; }
+            .cards-grid { padding: 0 1.5rem 4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    {% if messages %}
+    <div class="toast-container">
+        {% for message in messages %}
+        <div class="toast" style="border-left-color: {% if message.tags == 'success' %}#22c55e{% elif message.tags == 'error' %}#ef4444{% else %}#3b82f6{% endif %};">
+            <span style="color: var(--text); font-weight: 500;">{{ message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="content-wrapper">
+        <!-- Top bar -->
+        <header class="topbar">
+            <div class="topbar-logo">Portail Central</div>
+            <div class="topbar-auth">
+                {% if user.is_authenticated %}
+                <div class="user-chip">
+                    <div class="avatar">{{ user.username|make_list|first|upper }}</div>
+                    <span>{{ user.username }}</span>
+                </div>
+                <form id="logout-form" method="post" action="{% url 'logout' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn" onclick="handleLogout(event, 'logout-form')">Déconnexion</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}" class="btn-ghost">Connexion</a>
+                <a href="{% url 'register' %}" class="btn-solid">S'inscrire</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-badge">
+                <span></span>Portail Unifié · 2 Applications
+            </div>
+            <h1>
+                Gérez <span class="grad-magasin">votre commerce</span><br>
+                et sauvez des <span class="grad-blood">vies</span>.
+            </h1>
+            <p>Un espace centralisé pour accéder à vos applications métier. Choisissez votre espace de travail ci-dessous.</p>
+        </section>
+
+        <!-- App cards -->
+        <div class="cards-grid">
+
+            <!-- Magasin Card -->
+            <a href="/magasin/" class="app-card card-magasin" id="card-magasin">
+                <div class="card-icon icon-magasin">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                </div>
+                <div class="card-body">
+                    <h2>Magasin ERP</h2>
+                    <p>Gerez votre catalogue produits, vos stocks, vos fournisseurs et vos commandes depuis un dashboard intelligent.</p>
+                </div>
+                <div class="card-tags">
+                    <span class="tag tag-magasin">Catalogue</span>
+                    <span class="tag tag-magasin">CRM Live</span>
+                    <span class="tag tag-magasin">Commandes</span>
+                    <span class="tag tag-magasin">IA</span>
+                </div>
+                <div class="card-cta">
+                    <div>
+                        <div class="status-dot"><span class="dot"></span> Actif · Port 8000</div>
+                    </div>
+                    <span class="cta-text cta-magasin">Ouvrir →</span>
+                    <div class="cta-arrow arrow-magasin">→</div>
+                </div>
+            </a>
+
+            <!-- SangBank Card -->
+            <a href="http://127.0.0.1:8001/" class="app-card card-blood" id="card-sangbank" target="_blank">
+                <div class="card-icon icon-blood">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff6b7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+                </div>
+                <div class="card-body">
+                    <h2>SangBank</h2>
+                    <p>Plateforme BloodConnect — connectez les donneurs de sang aux hopitaux en temps reel. Sauvez des vies.</p>
+                </div>
+                <div class="card-tags">
+                    <span class="tag tag-blood">Don du sang</span>
+                    <span class="tag tag-blood">Urgences</span>
+                    <span class="tag tag-blood">Hôpitaux</span>
+                    <span class="tag tag-blood">IA</span>
+                </div>
+                <div class="card-cta">
+                    <div>
+                        <div class="status-dot"><span class="dot"></span> Actif · Port 8001</div>
+                    </div>
+                    <span class="cta-text cta-blood">Ouvrir →</span>
+                    <div class="cta-arrow arrow-blood">→</div>
+                </div>
+            </a>
+
+        </div>
+
+        <footer>
+            <p>&copy; 2026 Portail Central — <span style="color: #818cf8;">Magasin ERP</span> & <span style="color: #ff6b7a;">SangBank</span></p>
+        </footer>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        const firebaseConfig = {
+            apiKey: "AIzaSyDc4522YTk8Rsrji-HqHnXEjKKTVpods9g",
+            authDomain: "django-ef20b.firebaseapp.com",
+            projectId: "django-ef20b",
+            storageBucket: "django-ef20b.firebasestorage.app",
+            messagingSenderId: "916275072461",
+            appId: "1:916275072461:web:e84991916797cb96118884"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        window.firebaseAuth = auth;
+        window.firebaseSignOut = signOut;
+    </script>
+    <script>
+        window.handleLogout = function(e, formId) {
+            e.preventDefault();
+            if (window.firebaseAuth && window.firebaseSignOut) {
+                window.firebaseSignOut(window.firebaseAuth).then(() => {
+                    document.getElementById(formId).submit();
+                }).catch(() => { document.getElementById(formId).submit(); });
+            } else {
+                document.getElementById(formId).submit();
+            }
+        };
+
+        // Card hover particle effect
+        document.querySelectorAll('.app-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty('--mouse-x', `${x}%`);
+                card.style.setProperty('--mouse-y', `${y}%`);
+            });
+        });
+    </script>
+</body>
+</html>

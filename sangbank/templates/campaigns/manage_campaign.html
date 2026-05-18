@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}Gérer la Campagne — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .manage-container { max-width: 1000px; margin: 3rem auto; padding: 0 2rem; }
+    .page-header { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2rem; margin-bottom: 2rem; }
+    .header-title { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+    .header-title h1 { font-size: 2rem; }
+    .status-active { background: rgba(46,204,113,0.15); color: var(--success); padding: 0.5rem 1rem; border-radius: 2rem; font-weight: 700; border: 1px solid rgba(46,204,113,0.3); }
+    .status-inactive { background: rgba(255,255,255,0.05); color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 2rem; font-weight: 700; border: 1px solid var(--border-subtle); }
+    .header-meta { color: var(--text-secondary); font-size: 1.05rem; }
+    
+    .slot-section { background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(192,21,42,0.1); }
+    .slot-time { font-family: var(--font-mono); font-size: 1.4rem; font-weight: 700; color: var(--blood-red); }
+    .slot-stats { font-size: 0.9rem; color: var(--text-secondary); }
+    
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 1rem 0.5rem; color: var(--white-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-subtle); }
+    td { padding: 1rem 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    tr:last-child td { border-bottom: none; }
+    
+    .donor-name { font-weight: 600; font-size: 1rem; }
+    .donor-contact { font-size: 0.85rem; color: var(--text-secondary); }
+    
+    .btn-action { padding: 0.4rem 0.8rem; border-radius: 0.4rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; background: transparent; }
+    .btn-present { color: var(--success); border-color: var(--success); }
+    .btn-present:hover { background: rgba(46,204,113,0.1); }
+    .btn-absent { color: var(--danger); border-color: var(--danger); margin-left: 0.5rem; }
+    .btn-absent:hover { background: rgba(231,76,60,0.1); }
+    
+    .badge-present { background: var(--success); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+    .badge-absent { background: var(--danger); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="manage-container animate-in">
+    <div class="page-header">
+        <div class="header-title">
+            <div>
+                <h1>{{ campaign.name }}</h1>
+                <p class="header-meta">📍 {{ campaign.location }}, {{ campaign.city }}</p>
+                <p class="header-meta">📅 {{ campaign.date|date:"l d F Y" }}</p>
+            </div>
+            {% if campaign.is_active %}
+                <div class="status-active">ACTIVE</div>
+            {% else %}
+                <div class="status-inactive">PASSÉE</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <h2 style="margin-bottom:1.5rem;">Gestion des Inscriptions</h2>
+
+    {% for slot in slots %}
+    <div class="slot-section">
+        <div class="slot-header">
+            <div class="slot-time">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</div>
+            <div class="slot-stats">{{ slot.capacity|add:"-1"|add:"1"|add:"-"|add:slot.available_spots }} inscrits / {{ slot.capacity }} places</div>
+        </div>
+        
+        {% if slot.registrations.all %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Donneur</th>
+                    <th>Groupe Sanguin</th>
+                    <th>Contact</th>
+                    <th>Statut de présence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reg in slot.registrations.all %}
+                    {% if not reg.cancelled %}
+                    <tr>
+                        <td>
+                            <div class="donor-name">{{ reg.donor.user.get_full_name|default:reg.donor.user.username }}</div>
+                        </td>
+                        <td><span class="badge-blood" data-group="{{ reg.donor.blood_group }}">{{ reg.donor.blood_group }}</span></td>
+                        <td>
+                            <div class="donor-contact">📞 {{ reg.donor.phone }}</div>
+                            <div class="donor-contact">✉️ {{ reg.donor.user.email }}</div>
+                        </td>
+                        <td>
+                            {% if reg.attended == True %}
+                                <span class="badge-present">Présent ✓</span>
+                            {% elif reg.attended == False %}
+                                <span class="badge-absent">Absent ✗</span>
+                            {% else %}
+                                <form method="post" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="registration_id" value="{{ reg.id }}">
+                                    <button type="submit" name="action" value="attended" class="btn-action btn-present">Présent</button>
+                                    <button type="submit" name="action" value="absent" class="btn-action btn-absent">Absent</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color:var(--text-secondary); font-style:italic;">Aucun inscrit pour ce créneau.</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <div style="margin-top:2rem;">
+        <a href="{% url 'hospital_dashboard' %}" class="btn btn-outline">← Retour au tableau de bord</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Mon Profil — BloodConnect{% endblock %}
+{% block extra_css %}
+<style>
+    .profile-container { max-width: 600px; margin: 3rem auto; padding: 0 2rem; }
+    .profile-container h1 { margin-bottom: 2rem; font-size: 1.8rem; }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.8rem; color: var(--white-muted); margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-control, .form-select { width: 100%; padding: 0.7rem 1rem; background: var(--blood-dark); border: 1px solid var(--border-subtle); border-radius: 0.5rem; color: var(--white-pure); font-family: var(--font-body); font-size: 0.9rem; }
+    .form-control:focus, .form-select:focus { outline: none; border-color: var(--blood-red); }
+    .form-select option { background: var(--blood-dark); }
+    .form-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+    .form-check-input { width: 18px; height: 18px; accent-color: var(--blood-red); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .btn-save { width: 100%; padding: 0.85rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; font-weight: 700; font-size: 1rem; cursor: pointer; font-family: var(--font-body); transition: all 0.2s; margin-top: 1rem; }
+    .btn-save:hover { background: var(--blood-crimson); transform: translateY(-2px); }
+    .section-divider { border: none; border-top: 1px solid var(--border-subtle); margin: 1.5rem 0; }
+    .error-list { list-style: none; padding: 0; }
+    .error-list li { background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3); color: #ff6b6b; padding: 0.5rem 0.8rem; border-radius: 0.4rem; font-size: 0.8rem; margin-bottom: 0.3rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-container animate-in">
+    <h1>✏️ Mon Profil</h1>
+    <div class="card" style="padding: 2rem;">
+        {% if form.errors %}
+        <ul class="error-list">
+            {% for field, errors in form.errors.items %}{% for error in errors %}<li>{{ error }}</li>{% endfor %}{% endfor %}
+        </ul>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group"><label>Prénom</label>{{ form.first_name }}</div>
+                <div class="form-group"><label>Nom</label>{{ form.last_name }}</div>
+            </div>
+            <div class="form-group"><label>Email</label>{{ form.email }}</div>
+            <hr class="section-divider">
+            <div class="form-row">
+                <div class="form-group"><label>Groupe sanguin</label>{{ form.blood_group }}</div>
+                <div class="form-group"><label>Sexe</label>{{ form.sex }}</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Date de naissance</label>{{ form.date_of_birth }}</div>
+                <div class="form-group"><label>Ville</label>{{ form.city }}</div>
+            </div>
+            <div class="form-group"><label>Téléphone</label>{{ form.phone }}</div>
+            <div class="form-check">
+                {{ form.is_active_donor }}
+                <label for="id_is_active_donor">Donneur actif (décocher pour désactiver temporairement)</label>
+            </div>
+            <button type="submit" class="btn-save">Enregistrer les modifications</button>
+        </form>
+    </div>
+    <div style="text-align:center; margin-top:1rem;"><a href="{% url 'donor_dashboard' %}" style="color:var(--text-secondary);">← Retour au tableau de bord</a></div>
+</div>
+{% endblock %}

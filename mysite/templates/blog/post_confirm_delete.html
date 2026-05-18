@@ -1,0 +1,31 @@
+{% extends 'blog/base_blog.html' %}
+{% block title %}Supprimer l'article - Le Blog{% endblock %}
+
+{% block extra_styles %}
+.delete-card { background: white; border-radius: var(--radius); padding: 3rem 2.5rem; border: 1px solid #fecaca; max-width: 600px; margin: 4rem auto; box-shadow: var(--shadow-lg); text-align: center; }
+.delete-icon { width: 64px; height: 64px; background: #fef2f2; color: #dc2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1.5rem; }
+.delete-card h1 { font-family: var(--font-serif); font-size: 1.8rem; margin-bottom: 1rem; color: var(--ink); }
+.delete-card p { color: var(--ink-light); margin-bottom: 2rem; line-height: 1.6; }
+.delete-title { font-weight: 600; color: var(--ink); padding: 1rem; background: var(--bg); border-radius: 0.5rem; border: 1px solid var(--border); margin-bottom: 2rem; }
+
+.form-actions { display: flex; justify-content: center; gap: 1rem; }
+.btn-lg { padding: 0.875rem 2rem; font-size: 1rem; }
+{% endblock %}
+
+{% block content %}
+<div class="delete-card">
+    <div class="delete-icon">⚠️</div>
+    <h1>Confirmer la suppression</h1>
+    <p>Êtes-vous sûr de vouloir supprimer définitivement cet article ? Cette action est irréversible et supprimera tout le contenu associé.</p>
+    
+    <div class="delete-title">"{{ object.title }}"</div>
+    
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <a href="{{ object.get_absolute_url }}" class="btn btn-ghost btn-lg">Annuler</a>
+            <button type="submit" class="btn btn-danger btn-lg">Oui, supprimer l'article</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

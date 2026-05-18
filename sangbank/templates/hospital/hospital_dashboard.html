@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de Bord Hôpital — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard { max-width: 1300px; margin: 0 auto; padding: 2rem; }
+    .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+    .dash-header h1 { font-size: 1.8rem; }
+    .dash-header h1 span { color: var(--blood-red); }
+    .dash-actions { display: flex; gap: 0.75rem; }
+
+    /* Stat cards row */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; text-align: center; transition: transform 0.2s; }
+    .stat-card:hover { transform: translateY(-4px); }
+    .stat-value { font-family: var(--font-mono); font-size: 2.2rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .stat-label { color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* Main grid */
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
+
+    .card-title { font-size: 1.3rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+    
+    /* Request cards */
+    .request-item { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; }
+    .request-item.critical { border-left: 4px solid var(--danger); }
+    .request-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .request-meta { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 1rem; }
+    .progress-bar { width: 180px; height: 6px; background: var(--blood-dark); border-radius: 3px; overflow: hidden; margin-top: 0.3rem; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blood-red), #ff4458); border-radius: 3px; }
+    .req-actions { display: flex; gap: 0.5rem; margin-top: 1rem; border-top: 1px solid rgba(192,21,42,0.1); padding-top: 1rem; }
+    
+    /* Responses list */
+    .resp-item { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid rgba(192,21,42,0.1); }
+    .resp-item:last-child { border: none; }
+    .resp-name { font-weight: 600; }
+    .resp-group { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+
+    /* Campaigns */
+    .campaign-item { background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1rem 1.25rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    
+    .empty-state { color: var(--text-secondary); text-align: center; padding: 2rem; font-size: 0.95rem; }
+    
+    .alert { padding: 1rem 1.5rem; background: rgba(243,156,18,0.15); border: 1px solid rgba(243,156,18,0.3); border-radius: 0.5rem; color: var(--warning); margin-bottom: 2rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard animate-in">
+    {% if not hospital.is_validated %}
+    <div class="alert">
+        <strong>En attente de validation:</strong> Votre compte hôpital est en cours de révision par nos administrateurs. Vous ne pouvez pas encore publier de demandes urgentes ni organiser de campagnes.
+    </div>
+    {% endif %}
+
+    <div class="dash-header">
+        <h1>Espace Hôpital — <span>{{ hospital.name }}</span></h1>
+        <div class="dash-actions">
+            {% if hospital.is_validated %}
+            <form method="post" action="{% url 'hospital_dashboard' %}" style="display:flex; align-items:center; gap:0.5rem; margin-right:1rem; border-right:1px solid var(--border-subtle); padding-right:1rem;">
+                {% csrf_token %}
+                <span style="font-size:0.85rem; color:var(--text-secondary);">Stock:</span>
+                <select name="stock_status" onchange="this.form.submit()" class="btn btn-outline" style="padding:0.3rem 0.5rem; font-size:0.85rem; background:transparent; {% if hospital.stock_status == 'critical' %}color:var(--danger); border-color:var(--danger);{% elif hospital.stock_status == 'low' %}color:var(--warning); border-color:var(--warning);{% else %}color:var(--success); border-color:var(--success);{% endif %}">
+                    <option value="stable" {% if hospital.stock_status == 'stable' %}selected{% endif %}>Stable</option>
+                    <option value="low" {% if hospital.stock_status == 'low' %}selected{% endif %}>Bas</option>
+                    <option value="critical" {% if hospital.stock_status == 'critical' %}selected{% endif %}>Critique</option>
+                </select>
+            </form>
+            <a href="{% url 'register_donation' %}" class="btn btn-outline">Enregistrer un don</a>
+            <a href="{% url 'create_campaign' %}" class="btn btn-outline">Organiser Collecte</a>
+            <a href="{% url 'create_urgent_request' %}" class="btn btn-primary">Nouvelle Urgence</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--warning);">{{ active_requests|length }}</div>
+            <div class="stat-label">Urgences Actives</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--success);">{{ total_fulfilled }}</div>
+            <div class="stat-label">Urgences Satisfaites</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ total_responses }}</div>
+            <div class="stat-label">Réponses Donneurs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--blood-red);">{{ campaigns|length }}</div>
+            <div class="stat-label">Campagnes</div>
+        </div>
+    </div>
+
+    <div class="dash-grid">
+        <!-- Left Col -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+            <!-- Active Requests -->
+            <div class="card">
+                <h3 class="card-title">Urgences en cours</h3>
+                {% for req in active_requests %}
+                <div class="request-item {% if req.urgency == 'critical' %}critical{% endif %}">
+                    <div class="request-header">
+                        <span class="badge-blood" data-group="{{ req.blood_group }}">{{ req.blood_group }}</span>
+                        <div style="display:flex; gap:0.5rem; align-items:center;">
+                            {% if req.urgency == 'critical' %}
+                                <span style="color:var(--danger); font-size:0.75rem; font-weight:700; border:1px solid var(--danger); padding:2px 8px; border-radius:1rem;">CRITIQUE</span>
+                            {% elif req.urgency == 'urgent' %}
+                                <span style="color:var(--warning); font-size:0.75rem; font-weight:700; border:1px solid var(--warning); padding:2px 8px; border-radius:1rem;">URGENT</span>
+                            {% endif %}
+                            <span style="color:var(--text-secondary); font-size:0.85rem;">{{ req.hours_remaining }}h</span>
+                        </div>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-secondary);">{{ req.description|truncatewords:15 }}</p>
+                    
+                    <div class="request-meta">
+                        <div>
+                            <p style="font-size:0.8rem; color:var(--text-secondary);">Objectif : {{ req.quantity_fulfilled }} / {{ req.quantity_needed }}</p>
+                            <div class="progress-bar"><div class="progress-fill" style="width:{{ req.fulfillment_percentage }}%"></div></div>
+                        </div>
+                        <a href="{% url 'view_responses' req.id %}" class="btn btn-outline" style="font-size:0.8rem; padding:0.4rem 0.8rem;">Voir Réponses ({{ req.responses.count }})</a>
+                    </div>
+                    
+                    <div class="req-actions">
+                        <a href="{% url 'matched_donors' req.id %}" class="btn btn-primary" style="font-size:0.8rem; flex:1; background:var(--blood-red); text-align:center;">Trouver Donneurs</a>
+                        <a href="{% url 'edit_urgent_request' req.id %}" class="btn btn-outline" style="font-size:0.8rem; flex:1; text-align:center;">Modifier</a>
+                        <form method="post" action="{% url 'close_urgent_request' req.id %}" style="flex:1;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="fulfilled">
+                            <button type="submit" class="btn btn-primary" style="width:100%; font-size:0.8rem; background:var(--success);">Marquer Satisfaite</button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">Aucune urgence en cours.</div>
+                {% endfor %}
+            </div>
+
+            <!-- Closed Requests -->
+            <div class="card">
+                <h3 class="card-title">Urgences Historiques</h3>
+                {% for req in closed_requests %}
+                <div class="resp-item">
+                    <div>
+                        <span class="badge-blood" data-group="{{ req.blood_group }}">{{ req.blood_group }}</span>
+                        <span style="margin-left:0.5rem; font-size:0.9rem;">{{ req.created_at|date:"d M Y" }}</span>
+                    </div>
+                    {% if req.status == 'fulfilled' %}
+                        <span style="color:var(--success); font-size:0.85rem; font-weight:700;">Satisfaite</span>
+                    {% else %}
+                        <span style="color:var(--text-secondary); font-size:0.85rem;">Fermée</span>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="empty-state">Aucun historique.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right Col -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+            <!-- Recent Responses -->
+            <div class="card">
+                <h3 class="card-title">Dernières Réponses Donneurs</h3>
+                {% for resp in recent_responses %}
+                <div class="resp-item">
+                    <div>
+                        <div class="resp-name">{{ resp.donor.user.get_full_name }} <span class="resp-group">[{{ resp.donor.blood_group }}]</span></div>
+                        <div style="font-size:0.8rem; color:var(--text-secondary);">Pour demande: {{ resp.urgent_request.blood_group }} ({{ resp.responded_at|timesince }})</div>
+                    </div>
+                    {% if resp.status == 'pending' %}
+                        <span style="color:var(--warning); font-size:0.85rem;">En attente</span>
+                    {% elif resp.status == 'confirmed' %}
+                        <span style="color:var(--success); font-size:0.85rem; font-weight:700;">Confirmé</span>
+                    {% else %}
+                        <span style="color:var(--danger); font-size:0.85rem;">Annulé</span>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="empty-state">Aucune réponse récente.</div>
+                {% endfor %}
+            </div>
+
+            <!-- Campaigns -->
+            <div class="card">
+                <h3 class="card-title">Campagnes de Collecte</h3>
+                {% for camp in campaigns %}
+                <div class="campaign-item">
+                    <div>
+                        <div style="font-weight:700; margin-bottom:0.2rem;">{{ camp.name }}</div>
+                        <div style="font-size:0.8rem; color:var(--text-secondary);">Date : {{ camp.date|date:"d M Y" }} · {{ camp.slots.count }} Créneaux</div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.3rem; align-items:flex-end;">
+                        {% if camp.is_active %}
+                            <span style="color:var(--success); font-size:0.75rem; font-weight:700;">ACTIVE</span>
+                        {% else %}
+                            <span style="color:var(--text-secondary); font-size:0.75rem;">PASSÉE</span>
+                        {% endif %}
+                        <a href="{% url 'manage_campaign' camp.id %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.2rem 0.5rem;">Gérer →</a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">Aucune campagne programmée.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

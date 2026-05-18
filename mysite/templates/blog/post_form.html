@@ -1,0 +1,58 @@
+{% extends 'blog/base_blog.html' %}
+{% block title %}{{ form_title }} - Le Blog{% endblock %}
+
+{% block extra_styles %}
+.form-card { background: white; border-radius: var(--radius); padding: 2.5rem; border: 1px solid var(--border); max-width: 800px; margin: 0 auto 2rem; box-shadow: var(--shadow); }
+.form-card h1 { font-family: var(--font-serif); font-size: 2rem; margin-bottom: 2rem; color: var(--ink); text-align: center; }
+
+.blog-form { display: flex; flex-direction: column; gap: 1.5rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+.form-group label { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+.form-group input[type="text"], .form-group select, .form-group textarea { width: 100%; padding: 0.75rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 1rem; font-family: var(--font-sans); transition: border-color 0.2s; background: var(--bg); }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232, 93, 58, 0.1); }
+.form-group textarea { min-height: 250px; resize: vertical; line-height: 1.6; }
+.form-group input[type="file"] { padding: 0.5rem 0; }
+
+.helptext { font-size: 0.8rem; color: var(--ink-light); margin-top: 0.25rem; }
+.errorlist { color: #dc2626; font-size: 0.8rem; list-style-type: none; margin-top: 0.25rem; padding-left: 0; }
+
+.form-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.btn-submit { padding: 0.875rem 2rem; font-size: 1rem; }
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" style="max-width: 800px; margin: 0 auto 2rem;">
+    <a href="{% url 'blog_home' %}">Blog</a> <span>›</span>
+    <span>{{ form_title }}</span>
+</nav>
+
+<div class="form-card">
+    <h1>{{ form_title }}</h1>
+    
+    <form method="post" enctype="multipart/form-data" class="blog-form" novalidate>
+        {% csrf_token %}
+        
+        {% for field in form %}
+        <div class="form-group">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}
+            <span class="helptext">{{ field.help_text|safe }}</span>
+            {% endif %}
+            {% if field.errors %}
+            {{ field.errors }}
+            {% endif %}
+        </div>
+        {% endfor %}
+        
+        <div class="form-actions">
+            {% if post %}
+                <a href="{{ post.get_absolute_url }}" class="btn btn-ghost">Annuler</a>
+            {% else %}
+                <a href="{% url 'blog_home' %}" class="btn btn-ghost">Annuler</a>
+            {% endif %}
+            <button type="submit" class="btn btn-primary btn-submit">{{ submit_label }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

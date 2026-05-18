@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}BloodConnect — Sauvez des vies{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        padding: 4rem 3rem;
+    }
+
+    .hero-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 70% 50%, rgba(192, 21, 42, 0.15), transparent 60%);
+        z-index: 0;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 1;
+        max-width: 800px;
+    }
+
+    .hero h1 {
+        font-size: clamp(3rem, 6vw, 5.5rem);
+        line-height: 1.05;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero h1 span { color: var(--blood-red); }
+
+    .hero p {
+        font-size: 1.25rem;
+        color: var(--white-muted);
+        max-width: 600px;
+        margin-bottom: 2.5rem;
+        line-height: 1.6;
+    }
+
+    .hero-stats {
+        display: flex;
+        gap: 3rem;
+        margin-top: 4rem;
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 2rem;
+    }
+
+    .stat-item h3 { font-size: 2.5rem; color: var(--blood-red); font-family: var(--font-mono); }
+    .stat-item p { color: var(--text-secondary); text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.1em; }
+
+    .urgency-ticker {
+        background: var(--blood-deep);
+        border-top: 1px solid var(--blood-red);
+        border-bottom: 1px solid var(--blood-red);
+        padding: 1rem 0;
+        overflow: hidden;
+        white-space: nowrap;
+        position: relative;
+    }
+
+    .ticker-content {
+        display: inline-block;
+        animation: ticker 30s linear infinite;
+    }
+
+    @keyframes ticker {
+        0% { transform: translateX(100%); }
+        100% { transform: translateX(-100%); }
+    }
+
+    .ticker-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+        margin-right: 4rem;
+    }
+
+    .ticker-item .badge-blood { font-size: 0.85rem; padding: 4px 12px; }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="urgency-ticker">
+    <div class="ticker-content">
+        {% for req in urgent_feed %}
+            <div class="ticker-item">
+                <span style="color: var(--danger);">URGENCE</span>
+                <span class="badge-blood" data-group="{{ req.blood_group }}">{{ req.blood_group }}</span>
+                <span>{{ req.hospital.name }} a besoin de {{ req.quantity_needed }} poches</span>
+                <span style="color: var(--warning);">{{ req.hours_remaining }}h restantes</span>
+            </div>
+        {% empty %}
+            <div class="ticker-item">Aucune demande urgente pour le moment. Merci à tous nos donneurs !</div>
+        {% endfor %}
+    </div>
+</div>
+
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content animate-in">
+        <h1>Un don.<br>Jusqu'à <span>trois vies</span> sauvées.</h1>
+        <p>BloodConnect est la plateforme qui connecte instantanément les donneurs de sang aux hôpitaux en situation d'urgence.</p>
+        
+        <div style="display: flex; gap: 1rem;">
+            <a href="{% url 'register_donor' %}" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem 2rem;">Je deviens donneur</a>
+            <a href="{% url 'register_hospital' %}" class="btn btn-outline" style="font-size: 1.1rem; padding: 1rem 2rem;">Espace Hôpital</a>
+        </div>
+
+        <div class="hero-stats">
+            <div class="stat-item">
+                <h3>{{ total_donors }}</h3>
+                <p>Donneurs Inscrits</p>
+            </div>
+            <div class="stat-item">
+                <h3>{{ total_hospitals }}</h3>
+                <p>Hôpitaux Partenaires</p>
+            </div>
+            <div class="stat-item">
+                <h3>{{ lives_saved }}</h3>
+                <p>Vies Impactées</p>
+            </div>
+            <div class="stat-item">
+                <h3 style="color: var(--warning);">{{ active_requests }}</h3>
+                <p>Urgences en cours</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

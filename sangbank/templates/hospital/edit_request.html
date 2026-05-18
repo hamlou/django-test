@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Modifier l'Urgence — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container { max-width: 600px; margin: 3rem auto; padding: 0 2rem; }
+    .form-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2.5rem; }
+    .form-card h2 { margin-bottom: 0.5rem; font-size: 1.8rem; display: flex; align-items: center; gap: 0.5rem; }
+    .form-subtitle { color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem; }
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.85rem; color: var(--white-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-control, .form-select { width: 100%; padding: 0.85rem; background: var(--blood-dark); border: 1px solid var(--border-subtle); border-radius: 0.5rem; color: white; font-family: var(--font-body); }
+    .form-control:focus, .form-select:focus { outline: none; border-color: var(--blood-red); box-shadow: 0 0 0 3px rgba(192,21,42,0.15); }
+    .form-select option { background: var(--blood-dark); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-check { display: flex; align-items: center; gap: 0.5rem; background: rgba(231,76,60,0.1); border: 1px solid rgba(231,76,60,0.3); padding: 1rem; border-radius: 0.5rem; margin-top: 1.5rem; }
+    .form-check-input { width: 20px; height: 20px; accent-color: var(--danger); }
+    .form-check label { margin-bottom: 0; color: var(--danger); font-weight: 700; text-transform: none; font-size: 0.95rem; }
+    .btn-submit { width: 100%; padding: 1rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); margin-top: 1.5rem; }
+    .btn-submit:hover { background: var(--blood-crimson); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(192,21,42,0.3); }
+    .error-list { list-style: none; padding: 0; margin-bottom: 1.5rem; }
+    .error-list li { background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3); color: #ff6b6b; padding: 0.8rem 1rem; border-radius: 0.5rem; font-size: 0.9rem; margin-bottom: 0.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container animate-in">
+    <div class="form-card">
+        <h2>✏️ Modifier la Demande <span class="badge-blood" data-group="{{ urgent_request.blood_group }}" style="font-size:0.9rem; margin-left:auto;">{{ urgent_request.blood_group }}</span></h2>
+        <p class="form-subtitle">Mettez à jour les informations de cette urgence.</p>
+
+        {% if form.errors %}
+        <ul class="error-list">
+            {% for field, errors in form.errors.items %}{% for error in errors %}<li>{{ error }}</li>{% endfor %}{% endfor %}
+        </ul>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Groupe Sanguin Requis</label>
+                    {{ form.blood_group }}
+                </div>
+                <div class="form-group">
+                    <label>Quantité (Poches)</label>
+                    {{ form.quantity_needed }}
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Date Limite</label>
+                {{ form.deadline }}
+            </div>
+            
+            <div class="form-group">
+                <label>Description Médicale</label>
+                {{ form.description }}
+            </div>
+
+            <div class="form-check">
+                {{ form.is_critical }}
+                <label for="id_request_critical">URGENCE CRITIQUE (Pronostic vital engagé)</label>
+            </div>
+
+            <button type="submit" class="btn-submit">Enregistrer les modifications</button>
+        </form>
+        <div style="text-align:center; margin-top:1.5rem;">
+            <a href="{% url 'hospital_dashboard' %}" style="color:var(--text-secondary);">← Retour au tableau de bord</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

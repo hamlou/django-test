@@ -1,0 +1,345 @@
+{% extends 'magasin/base.html' %}
+{% block title %}Mon Panier — Magasin{% endblock %}
+
+{% block styles %}
+<style>
+/* ── Page Layout ───────────────────────────────────────── */
+.panier-wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+}
+.panier-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 0.25rem;
+}
+.panier-subtitle { color: #64748b; margin-bottom: 2rem; font-size: 0.95rem; }
+
+/* ── Cart Table ─────────────────────────────────────────── */
+.cart-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(15,23,42,.08);
+}
+.cart-table thead {
+    background: linear-gradient(135deg, #1e1b4b, #4338ca);
+    color: white;
+}
+.cart-table th {
+    padding: 1rem 1.25rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+.cart-table td {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    color: #334155;
+}
+.cart-table tbody tr:last-child td { border-bottom: none; }
+.cart-table tbody tr { transition: background 0.2s; }
+.cart-table tbody tr:hover { background: #f8fafc; }
+
+.product-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    background: #e2e8f0;
+}
+.product-name { font-weight: 600; color: #1e293b; }
+.badge-qty {
+    display: inline-block;
+    background: #eef2ff;
+    color: #4338ca;
+    font-weight: 700;
+    padding: 0.25rem 0.75rem;
+    border-radius: 2rem;
+    font-size: 0.9rem;
+}
+.price-cell { font-weight: 700; color: #0f172a; }
+
+/* ── Delete Button ──────────────────────────────────────── */
+.btn-delete {
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.4rem;
+    transition: background 0.2s;
+}
+.btn-delete:hover { background: #fee2e2; }
+
+/* ── Summary Card ───────────────────────────────────────── */
+.summary-card {
+    margin-top: 2rem;
+    background: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 4px 24px rgba(15,23,42,.08);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    color: #475569;
+}
+.summary-row.total {
+    border-top: 2px solid #e2e8f0;
+    padding-top: 1rem;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+.tnd-badge {
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 0.4rem;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+
+/* ── Pay Button ─────────────────────────────────────────── */
+#pay-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border: none;
+    border-radius: 0.875rem;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(79,70,229,.35);
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    margin-top: 0.5rem;
+    text-decoration: none;
+}
+#pay-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(79,70,229,.45);
+}
+#pay-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+#pay-btn .stripe-logo { font-size: 0.75rem; opacity: 0.85; font-weight: 400; }
+
+/* ── Empty State ─────────────────────────────────────────── */
+.empty-cart {
+    text-align: center;
+    padding: 5rem 2rem;
+    background: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 4px 24px rgba(15,23,42,.06);
+}
+.empty-cart .icon { font-size: 4rem; margin-bottom: 1rem; }
+.empty-cart h2 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.5rem; }
+.empty-cart p { color: #64748b; margin-bottom: 1.5rem; }
+.btn-shop {
+    display: inline-block;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: white;
+    padding: 0.875rem 2rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s;
+}
+.btn-shop:hover { transform: translateY(-2px); }
+
+/* ── Conversion Note ─────────────────────────────────────── */
+.conversion-note {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    text-align: center;
+    margin-top: 0.5rem;
+}
+
+/* Override sidebar for this page */
+.sidebar { display: none !important; }
+.layout-container { justify-content: center !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panier-wrapper">
+    <h1 class="panier-title">🛒 Mon Panier</h1>
+    <p class="panier-subtitle">Vérifiez vos articles puis procédez au paiement sécurisé.</p>
+
+    {% if lignes %}
+    <!-- Articles Table -->
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th>Produit</th>
+                <th>Prix unitaire</th>
+                <th>Qté</th>
+                <th>Sous-total</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ligne in lignes %}
+            <tr>
+                <td>
+                    <div style="display:flex; align-items:center; gap:0.75rem;">
+                        {% if ligne.produit.Img %}
+                            <img src="{{ ligne.produit.Img.url }}" class="product-thumb" alt="{{ ligne.produit.libelle }}">
+                        {% else %}
+                            <div class="product-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🛍️</div>
+                        {% endif %}
+                        <div>
+                            <div class="product-name">{{ ligne.produit.libelle }}</div>
+                            {% if ligne.produit.categorie %}
+                            <div style="font-size:0.75rem;color:#94a3b8;">{{ ligne.produit.categorie.name }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+                <td class="price-cell">{{ ligne.produit.prix }} TND</td>
+                <td><span class="badge-qty">{{ ligne.quantite }}</span></td>
+                <td class="price-cell">{{ ligne.sous_total }} TND</td>
+                <td>
+                    <a href="{% url 'supprimer_ligne_panier' ligne.id %}" class="btn-delete" title="Supprimer">✕</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Summary & Payment -->
+    <div class="summary-card">
+        <div class="summary-row">
+            <span>Nombre d'articles</span>
+            <span><strong>{{ lignes|length }}</strong></span>
+        </div>
+        <div class="summary-row total">
+            <span>Total à payer</span>
+            <span>
+                {{ total_tnd }} TND
+                <span class="tnd-badge">≈ {{ total_eur|floatformat:2 }} EUR</span>
+            </span>
+        </div>
+
+        <div style="background: #f8fafc; padding: 1.5rem; border-radius: 1rem; border: 1px solid #e2e8f0; margin-bottom: 1.5rem;">
+            <label for="telephone" style="display: block; font-size: 0.9rem; font-weight: 700; color: #1e293b; margin-bottom: 0.75rem;">📞 Votre numéro de téléphone (obligatoire)</label>
+            <input type="tel" id="telephone" name="telephone" required placeholder="Ex: 21 000 000" 
+                style="width: 100%; padding: 0.875rem; border: 2px solid #e2e8f0; border-radius: 0.75rem; font-size: 1rem; transition: border-color 0.2s;"
+                onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#e2e8f0'">
+            <p style="font-size: 0.75rem; color: #64748b; margin-top: 0.5rem;">Nous vous contacterons sur ce numéro pour confirmer la livraison.</p>
+        </div>
+
+        <!-- Stripe Pay Button -->
+        <button id="pay-btn" onclick="lancerPaiement()" style="width: 100%; padding: 1rem; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; border: none; border-radius: 0.875rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <span>💳 Payer maintenant</span>
+            <span style="font-size: 0.75rem; opacity: 0.85;">via Stripe</span>
+        </button>
+
+        <p class="conversion-note" style="font-size: 0.75rem; color: #94a3b8; text-align: center; margin-bottom: 1rem;">
+            🔒 Paiement sécurisé SSL · Taux ≈ 0.30
+        </p>
+
+        <div id="pay-error" style="display:none; color:#ef4444; font-size:0.9rem; text-align:center; margin-top:0.5rem; padding: 0.5rem; background: #fef2f2; border-radius: 0.5rem;"></div>
+
+        <div style="display: flex; align-items: center; text-align: center; margin: 1.5rem 0; color: #94a3b8; font-size: 0.8rem;">
+            <div style="flex: 1; border-bottom: 1px solid #e2e8f0;"></div>
+            <span style="padding: 0 15px; font-weight: 600; letter-spacing: 0.05em;">OU</span>
+            <div style="flex: 1; border-bottom: 1px solid #e2e8f0;"></div>
+        </div>
+
+        <!-- Submit Order (No Payment) -->
+        <form action="{% url 'soumettre_commande' %}" method="POST" id="submit-order-form" onsubmit="return syncPhone()">
+            {% csrf_token %}
+            <input type="hidden" name="telephone" id="hidden-phone">
+            <button type="submit" id="submit-btn" style="width: 100%; padding: 0.875rem; background: #fff; color: #4f46e5; border: 2px solid #4f46e5; border-radius: 0.875rem; font-weight: 700; cursor: pointer; transition: all 0.2s;">
+                🏢 Commander sans payer (Validation Manuelle)
+            </button>
+        </form>
+    </div>
+
+    {% else %}
+    <!-- Empty Cart -->
+    <div class="empty-cart">
+        <div class="icon">🛒</div>
+        <h2>Votre panier est vide</h2>
+        <p>Découvrez nos produits et commencez vos achats !</p>
+        <a href="{% url 'index' %}" class="btn-shop">Voir le catalogue →</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function lancerPaiement() {
+    const phone = document.getElementById('telephone').value.trim();
+    const btn = document.getElementById('pay-btn');
+    const errDiv = document.getElementById('pay-error');
+    
+    if (!phone) {
+        errDiv.textContent = "⚠️ Veuillez saisir votre numéro de téléphone avant de payer.";
+        errDiv.style.display = 'block';
+        document.getElementById('telephone').focus();
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ Connexion à Stripe…</span>';
+    errDiv.style.display = 'none';
+
+    fetch("{% url 'create_checkout_session' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ telephone: phone })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.checkout_url) {
+            window.location.href = data.checkout_url;
+        } else {
+            errDiv.textContent = data.error || 'Une erreur est survenue. Réessayez.';
+            errDiv.style.display = 'block';
+            btn.disabled = false;
+            btn.innerHTML = '<span>💳 Payer maintenant</span><span class="stripe-logo">via Stripe</span>';
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        btn.disabled = false;
+        btn.innerHTML = '<span>💳 Payer maintenant</span>';
+        errDiv.textContent = "Une erreur est survenue lors de la connexion au service de paiement.";
+        errDiv.style.display = 'block';
+    });
+}
+
+function syncPhone() {
+    const phone = document.getElementById('telephone').value.trim();
+    if (!phone) {
+        alert("Veuillez saisir votre numéro de téléphone.");
+        return false;
+    }
+    document.getElementById('hidden-phone').value = phone;
+    return true;
+}
+</script>
+{% endblock %}

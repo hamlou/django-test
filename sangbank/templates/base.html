@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BloodConnect{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700;900&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --blood-dark: #1A0A0A;
+            --blood-deep: #2D0E0E;
+            --blood-red: #C0152A;
+            --blood-crimson: #8B0000;
+            --blood-glow: rgba(192, 21, 42, 0.15);
+            --white-pure: #FFFFFF;
+            --white-muted: #E8E0E0;
+            --text-secondary: #9E8585;
+            --border-subtle: rgba(192, 21, 42, 0.2);
+            --success: #2ECC71;
+            --warning: #F39C12;
+            --danger: #E74C3C;
+            --font-display: 'Fraunces', Georgia, serif;
+            --font-body: 'DM Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--blood-dark);
+            color: var(--white-pure);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); }
+
+        a { color: var(--blood-red); text-decoration: none; transition: color 0.2s; }
+        a:hover { color: var(--blood-crimson); }
+
+        /* Navbar */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 3rem;
+            background: rgba(26, 10, 10, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .nav-brand {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--blood-red);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .nav-brand svg { width: 24px; height: 24px; fill: currentColor; }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-family: var(--font-body);
+        }
+
+        .btn-primary {
+            background: var(--blood-red);
+            color: var(--white-pure);
+            box-shadow: 0 0 20px var(--blood-glow);
+        }
+        .btn-primary:hover {
+            background: var(--blood-crimson);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--white-pure);
+            border: 1px solid var(--border-subtle);
+        }
+        .btn-outline:hover {
+            background: var(--blood-deep);
+            border-color: var(--blood-red);
+        }
+
+        /* Card */
+        .card {
+            background: var(--blood-deep);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Badges */
+        .badge-blood {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: var(--blood-red);
+            color: white;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+        .badge-blood[data-group="O-"] {
+            background: linear-gradient(135deg, #C0152A, #FF4458);
+            box-shadow: 0 0 12px rgba(192, 21, 42, 0.5);
+        }
+
+        /* Portal Link */
+        .portal-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        .portal-link:hover {
+            background: var(--blood-deep);
+            color: var(--white-pure);
+        }
+
+        /* Chatbot */
+        #chatbot-widget {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 1000;
+        }
+        
+        #chatbot-toggle {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: var(--blood-red);
+            color: white;
+            border: none;
+            box-shadow: 0 0 20px var(--blood-glow);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 0.3s;
+        }
+        #chatbot-toggle:hover { transform: scale(1.1); }
+        
+        #chatbot-window {
+            display: none;
+            position: absolute;
+            bottom: 80px; right: 0;
+            width: 350px; height: 500px;
+            background: var(--blood-dark);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        #chatbot-header {
+            background: var(--blood-deep);
+            padding: 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border-subtle);
+            font-weight: bold;
+        }
+        
+        #chatbot-messages {
+            flex: 1; padding: 1rem; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 1rem;
+        }
+        
+        .chat-msg { padding: 0.8rem 1rem; border-radius: 1rem; max-width: 85%; font-size: 0.9rem; line-height: 1.4; }
+        .chat-msg.bot { background: var(--blood-deep); border: 1px solid var(--border-subtle); align-self: flex-start; border-bottom-left-radius: 0; }
+        .chat-msg.user { background: var(--blood-red); align-self: flex-end; border-bottom-right-radius: 0; }
+        .chat-msg.bot a { color: #FF4458; text-decoration: underline; }
+        
+        #chatbot-form {
+            display: flex; padding: 1rem; border-top: 1px solid var(--border-subtle);
+            background: var(--blood-deep);
+        }
+        #chatbot-input {
+            flex: 1; background: var(--blood-dark); border: 1px solid var(--border-subtle);
+            color: white; padding: 0.6rem 1rem; border-radius: 2rem; outline: none;
+            font-family: var(--font-body);
+        }
+        #chatbot-submit {
+            background: var(--blood-red); border: none; color: white;
+            width: 40px; height: 40px; border-radius: 50%; margin-left: 0.5rem;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        .main-content { flex: 1; }
+        
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeSlideIn 0.6s ease forwards; }
+
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div style="display: flex; align-items: center; gap: 2rem;">
+            <a href="{% url 'landing' %}" class="nav-brand">
+                <svg viewBox="0 0 24 24"><path d="M12,2c0,0-8,7.5-8,14a8,8 0 0,0 16,0c0,-6.5 -8,-14 -8,-14z"/></svg>
+                BloodConnect
+            </a>
+            <a href="http://127.0.0.1:8000/" class="portal-link">← Retour au Portail</a>
+        </div>
+        
+        <ul class="nav-links">
+            {% if user.is_authenticated %}
+                <li><a href="{% url 'compatibility_table' %}" style="font-size:0.9rem;">Compatibilite</a></li>
+                <li>
+                    <a href="{% url 'notifications_list' %}" style="position:relative; display:flex; align-items:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        {% if unread_notifications_count %}
+                        <span style="position:absolute; top:-6px; right:-8px; background:var(--blood-red); color:white; font-size:0.65rem; font-weight:700; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center;">{{ unread_notifications_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--blood-deep); display: flex; align-items: center; justify-content: center; border: 1px solid var(--blood-red);">
+                        {{ user.username|make_list|first|upper }}
+                    </div>
+                    <form method="post" action="{% url 'logout' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-family:inherit;">Deconnexion</button>
+                    </form>
+                </li>
+            {% else %}
+                <li><a href="{% url 'compatibility_table' %}" style="font-size:0.9rem;">Compatibilite</a></li>
+                <li><a href="{% url 'login' %}">Connexion</a></li>
+                <li><a href="{% url 'register_donor' %}" class="btn btn-primary">Devenir Donneur</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Chatbot Widget -->
+    <div id="chatbot-widget">
+        <button id="chatbot-toggle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        </button>
+        <div id="chatbot-window">
+            <div id="chatbot-header">
+                <span>BloodBot</span>
+                <button id="chatbot-close" style="background:none;border:none;color:white;cursor:pointer;">✕</button>
+            </div>
+            <div id="chatbot-messages">
+                <div class="chat-msg bot">Bonjour ! Je suis BloodBot. Comment puis-je vous aider aujourd'hui concernant le don de sang ?</div>
+            </div>
+            <form id="chatbot-form">
+                {% csrf_token %}
+                <input type="text" id="chatbot-input" placeholder="Posez votre question..." autocomplete="off">
+                <button type="submit" id="chatbot-submit">➤</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const toggle = document.getElementById('chatbot-toggle');
+        const win = document.getElementById('chatbot-window');
+        const close = document.getElementById('chatbot-close');
+        const form = document.getElementById('chatbot-form');
+        const input = document.getElementById('chatbot-input');
+        const messages = document.getElementById('chatbot-messages');
+
+        toggle.onclick = () => win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+        close.onclick = () => win.style.display = 'none';
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const msg = input.value.trim();
+            if(!msg) return;
+
+            messages.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+            input.value = '';
+            messages.scrollTop = messages.scrollHeight;
+
+            const loadingId = 'loading-' + Date.now();
+            messages.innerHTML += `<div class="chat-msg bot" id="${loadingId}">...</div>`;
+            messages.scrollTop = messages.scrollHeight;
+
+            try {
+                const res = await fetch('/chatbot/api/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({message: msg})
+                });
+                const data = await res.json();
+                document.getElementById(loadingId).remove();
+                
+                if(data.response) {
+                    messages.innerHTML += `<div class="chat-msg bot">${marked.parse(data.response)}</div>`;
+                } else {
+                    messages.innerHTML += `<div class="chat-msg bot" style="color:var(--danger)">Erreur IA.</div>`;
+                }
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                messages.innerHTML += `<div class="chat-msg bot" style="color:var(--danger)">Erreur réseau.</div>`;
+            }
+            messages.scrollTop = messages.scrollHeight;
+        };
+    </script>
+</body>
+</html>

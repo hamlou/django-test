@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load dict_extras %}
+{% block title %}Compatibilite Sanguine -- BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .compat-container { max-width: 1100px; margin: 3rem auto; padding: 0 2rem; }
+    .page-header { text-align: center; margin-bottom: 3rem; }
+    .page-header h1 { font-size: 2.5rem; color: var(--blood-red); margin-bottom: 1rem; }
+    .page-header p { color: var(--text-secondary); font-size: 1.1rem; max-width: 650px; margin: 0 auto; }
+
+    .matrix-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; overflow-x: auto; padding: 0.5rem; }
+
+    .compat-table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    .compat-table th { padding: 1rem 0.8rem; font-family: var(--font-mono); font-size: 0.9rem; text-align: center; border-bottom: 1px solid var(--border-subtle); color: var(--white-muted); }
+    .compat-table th:first-child { text-align: left; min-width: 120px; }
+    .compat-table td { padding: 0.8rem; text-align: center; border-bottom: 1px solid rgba(192,21,42,0.08); }
+    .compat-table tr:last-child td { border-bottom: none; }
+    .compat-table tr:hover td { background: rgba(192,21,42,0.05); }
+
+    .compat-table .header-row { background: rgba(0,0,0,0.3); }
+    .compat-table .row-label { font-family: var(--font-mono); font-weight: 700; color: var(--blood-red); font-size: 1rem; text-align: left; padding-left: 1rem; }
+
+    .cell-yes { color: var(--success); font-weight: 700; font-size: 1.2rem; }
+    .cell-no { color: rgba(255,255,255,0.1); font-size: 0.8rem; }
+
+    .legend { display: flex; gap: 2rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--text-secondary); }
+
+    .info-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+    .info-card { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2rem; text-align: center; }
+    .info-card h3 { color: var(--blood-red); margin-bottom: 1rem; font-size: 1.3rem; }
+    .info-card p { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; }
+    .highlight { color: var(--success); font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="compat-container animate-in">
+    <div class="page-header">
+        <h1>Compatibilite Sanguine</h1>
+        <p>Ce tableau montre quels groupes sanguins peuvent donner a quels groupes. Utilisez-le pour verifier votre compatibilite.</p>
+    </div>
+
+    <div class="matrix-card">
+        <table class="compat-table">
+            <thead>
+                <tr class="header-row">
+                    <th style="text-align:left; padding-left:1rem;">Donneur &#8594;</th>
+                    {% for g in groups %}
+                    <th>{{ g }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for g_recv in groups %}
+                <tr>
+                    <td class="row-label">&#8592; {{ g_recv }}</td>
+                    {% for g_don in groups %}
+                        {% if g_recv in compatibility|get_item:g_don %}
+                            <td class="cell-yes">&#10003;</td>
+                        {% else %}
+                            <td class="cell-no">&mdash;</td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><span class="cell-yes">&#10003;</span> Compatible</div>
+        <div class="legend-item"><span class="cell-no">&mdash;</span> Non compatible</div>
+    </div>
+
+    <div class="info-cards">
+        <div class="info-card">
+            <h3>Donneur Universel</h3>
+            <p>Le groupe <span class="highlight">O-</span> peut donner a <strong>tous</strong> les groupes sanguins. C'est le donneur universel.</p>
+        </div>
+        <div class="info-card">
+            <h3>Receveur Universel</h3>
+            <p>Le groupe <span class="highlight">AB+</span> peut recevoir de <strong>tous</strong> les groupes sanguins. C'est le receveur universel.</p>
+        </div>
+        <div class="info-card">
+            <h3>Regles d'eligibilite</h3>
+            <p>Hommes : <strong>56 jours</strong> entre deux dons.<br>Femmes : <strong>84 jours</strong> entre deux dons.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

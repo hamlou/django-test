@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Donneurs Compatibles -- BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .match-container { max-width: 1000px; margin: 3rem auto; padding: 0 2rem; }
+    .req-summary { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .req-info h2 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .req-info p { color: var(--text-secondary); }
+    .score-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--text-secondary); }
+    .score-legend span { display: flex; align-items: center; gap: 0.3rem; }
+
+    .donor-card { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; transition: border-color 0.2s; }
+    .donor-card:hover { border-color: var(--blood-red); }
+
+    .donor-info { display: flex; gap: 1.5rem; align-items: center; }
+    .donor-rank { width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; flex-shrink: 0; }
+    .rank-gold { background: rgba(243,156,18,0.2); color: #F39C12; border: 1px solid rgba(243,156,18,0.3); }
+    .rank-silver { background: rgba(189,195,199,0.2); color: #BDC3C7; border: 1px solid rgba(189,195,199,0.3); }
+    .rank-bronze { background: rgba(205,127,50,0.2); color: #CD7F32; border: 1px solid rgba(205,127,50,0.3); }
+    .rank-default { background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+
+    .donor-details h3 { font-size: 1.1rem; margin-bottom: 0.3rem; }
+    .donor-meta { display: flex; gap: 1rem; font-size: 0.85rem; color: var(--text-secondary); flex-wrap: wrap; }
+
+    .score-bar-container { display: flex; align-items: center; gap: 1rem; min-width: 200px; }
+    .score-bar { flex: 1; height: 8px; background: var(--blood-dark); border-radius: 4px; overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+    .score-fill.high { background: var(--success); }
+    .score-fill.mid { background: var(--warning); }
+    .score-fill.low { background: var(--danger); }
+    .score-value { font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; min-width: 40px; text-align: right; }
+
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-left: 0.3rem; }
+    .tag-eligible { background: rgba(46,204,113,0.15); color: var(--success); border: 1px solid rgba(46,204,113,0.3); }
+    .tag-ineligible { background: rgba(231,76,60,0.15); color: var(--danger); border: 1px solid rgba(231,76,60,0.3); }
+    .tag-available { background: rgba(46,204,113,0.15); color: var(--success); border: 1px solid rgba(46,204,113,0.3); }
+    .tag-unavailable { background: rgba(243,156,18,0.15); color: var(--warning); border: 1px solid rgba(243,156,18,0.3); }
+    .tag-samecity { background: rgba(52,152,219,0.15); color: #3498DB; border: 1px solid rgba(52,152,219,0.3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="match-container animate-in">
+    <div class="req-summary">
+        <div class="req-info">
+            <h2>Donneurs compatibles pour <span class="badge-blood" data-group="{{ urgent_request.blood_group }}">{{ urgent_request.blood_group }}</span></h2>
+            <p>{{ urgent_request.hospital.name }} -- {{ urgent_request.quantity_needed }} poches requises</p>
+        </div>
+        <div class="score-legend">
+            <span>🩸 Compatibilite: 40pts</span>
+            <span>✓ Eligibilite: 25pts</span>
+            <span>🟢 Disponibilite: 20pts</span>
+            <span>📍 Meme ville: 15pts</span>
+        </div>
+    </div>
+
+    {% for donor, score in ranked_donors %}
+    <div class="donor-card">
+        <div class="donor-info">
+            <div class="donor-rank {% if forloop.counter == 1 %}rank-gold{% elif forloop.counter == 2 %}rank-silver{% elif forloop.counter == 3 %}rank-bronze{% else %}rank-default{% endif %}">
+                #{{ forloop.counter }}
+            </div>
+            <div class="donor-details">
+                <h3>
+                    {{ donor.user.get_full_name|default:donor.user.username }}
+                    <span class="badge-blood" data-group="{{ donor.blood_group }}" style="font-size:0.7rem;">{{ donor.blood_group }}</span>
+                    {% if donor.is_eligible %}<span class="tag tag-eligible">Eligible</span>{% else %}<span class="tag tag-ineligible">{{ donor.days_until_eligible }}j</span>{% endif %}
+                    {% if donor.is_active_donor %}<span class="tag tag-available">Disponible</span>{% else %}<span class="tag tag-unavailable">{{ donor.availability_display }}</span>{% endif %}
+                    {% if donor.city|lower == urgent_request.hospital.city|lower %}<span class="tag tag-samecity">{{ donor.city }}</span>{% endif %}
+                </h3>
+                <div class="donor-meta">
+                    <span>📍 {{ donor.city }}</span>
+                    <span>📞 {{ donor.phone }}</span>
+                    <span>🏅 {{ donor.badge_tier }} ({{ donor.total_donations }} dons)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="score-bar-container">
+            <div class="score-bar">
+                <div class="score-fill {% if score >= 80 %}high{% elif score >= 50 %}mid{% else %}low{% endif %}" style="width:{{ score }}%"></div>
+            </div>
+            <div class="score-value" style="color:{% if score >= 80 %}var(--success){% elif score >= 50 %}var(--warning){% else %}var(--danger){% endif %}">{{ score }}</div>
+        </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center; padding:4rem; background:var(--blood-deep); border:1px dashed var(--border-subtle); border-radius:1rem; color:var(--text-secondary);">
+        <span style="font-size:3rem; display:block; margin-bottom:1rem;">🔍</span>
+        <h3>Aucun donneur compatible trouve</h3>
+        <p>Il n'y a actuellement aucun donneur inscrit avec un groupe sanguin compatible.</p>
+    </div>
+    {% endfor %}
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+        <a href="{% url 'view_responses' urgent_request.id %}" class="btn btn-outline">Voir les reponses</a>
+        <a href="{% url 'hospital_dashboard' %}" class="btn btn-outline">&larr; Retour</a>
+    </div>
+</div>
+{% endblock %}

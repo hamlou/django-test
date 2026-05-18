@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Créer une Campagne — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container { max-width: 800px; margin: 3rem auto; padding: 0 2rem; }
+    .form-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2.5rem; margin-bottom: 2rem; }
+    .form-card h2 { margin-bottom: 0.5rem; color: var(--blood-red); font-size: 1.8rem; }
+    .form-subtitle { color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem; }
+    
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.85rem; color: var(--white-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-control, .form-select { width: 100%; padding: 0.85rem; background: var(--blood-dark); border: 1px solid var(--border-subtle); border-radius: 0.5rem; color: white; font-family: var(--font-body); }
+    .form-control:focus, .form-select:focus { outline: none; border-color: var(--blood-red); box-shadow: 0 0 0 3px rgba(192,21,42,0.15); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    
+    .checkbox-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin-top: 0.5rem; }
+    .checkbox-item { display: flex; align-items: center; gap: 0.5rem; background: rgba(0,0,0,0.2); padding: 0.6rem; border-radius: 0.4rem; border: 1px solid var(--border-subtle); }
+    .checkbox-item input { accent-color: var(--blood-red); }
+    
+    .slots-container { border-top: 1px dashed var(--border-subtle); margin-top: 2rem; padding-top: 2rem; }
+    .slot-row { display: flex; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 0.5rem; }
+    .btn-remove-slot { background: var(--danger); color: white; border: none; width: 45px; height: 45px; border-radius: 0.4rem; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+    
+    .btn-add-slot { width: 100%; padding: 1rem; background: transparent; color: var(--blood-red); border: 1px dashed var(--blood-red); border-radius: 0.5rem; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); }
+    .btn-add-slot:hover { background: rgba(192,21,42,0.1); }
+    
+    .btn-submit { width: 100%; padding: 1rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); margin-top: 2rem; }
+    .btn-submit:hover { background: var(--blood-crimson); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(192,21,42,0.3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container animate-in">
+    <div class="form-card">
+        <h2>📅 Organiser une Collecte</h2>
+        <p class="form-subtitle">Planifiez une campagne de don de sang et définissez les créneaux disponibles.</p>
+
+        <form method="post" id="campaign-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label>Nom de la campagne</label>
+                {{ form.name }}
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Lieu exact</label>
+                    {{ form.location }}
+                </div>
+                <div class="form-group">
+                    <label>Ville</label>
+                    {{ form.city }}
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Date de la collecte</label>
+                {{ form.date }}
+            </div>
+            
+            <div class="form-group">
+                <label>Description de l'événement</label>
+                {{ form.description }}
+            </div>
+            
+            <div class="form-group">
+                <label>Groupes sanguins ciblés (optionnel)</label>
+                <div class="checkbox-grid">
+                    {% for checkbox in form.target_blood_groups %}
+                        <div class="checkbox-item">{{ checkbox.tag }} {{ checkbox.choice_label }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="slots-container">
+                <h3 style="margin-bottom: 1rem;">Créneaux Horaires</h3>
+                <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:1.5rem;">Définissez les tranches horaires et leur capacité maximale de donneurs.</p>
+                
+                <div id="slots-wrapper">
+                    <!-- Slot 0 (default) -->
+                    <div class="slot-row" id="slot-0">
+                        <div style="flex:1;">
+                            <label style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:0.3rem; display:block;">Début</label>
+                            <input type="time" name="slot_start_0" class="form-control" required>
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:0.3rem; display:block;">Fin</label>
+                            <input type="time" name="slot_end_0" class="form-control" required>
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:0.3rem; display:block;">Capacité</label>
+                            <input type="number" name="slot_capacity_0" class="form-control" min="1" placeholder="Places" required>
+                        </div>
+                        <button type="button" class="btn-remove-slot" onclick="removeSlot(0)" style="visibility:hidden;">✕</button>
+                    </div>
+                </div>
+                
+                <input type="hidden" name="slot_count" id="slot_count" value="1">
+                <button type="button" class="btn-add-slot" onclick="addSlot()">+ Ajouter un créneau horaire</button>
+            </div>
+
+            <button type="submit" class="btn-submit">Créer la campagne</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    let slotIndex = 1;
+    function addSlot() {
+        const wrapper = document.getElementById('slots-wrapper');
+        const newSlot = document.createElement('div');
+        newSlot.className = 'slot-row';
+        newSlot.id = 'slot-' + slotIndex;
+        newSlot.innerHTML = `
+            <div style="flex:1;">
+                <input type="time" name="slot_start_${slotIndex}" class="form-control" required>
+            </div>
+            <div style="flex:1;">
+                <input type="time" name="slot_end_${slotIndex}" class="form-control" required>
+            </div>
+            <div style="flex:1;">
+                <input type="number" name="slot_capacity_${slotIndex}" class="form-control" min="1" placeholder="Places" required>
+            </div>
+            <button type="button" class="btn-remove-slot" onclick="removeSlot(${slotIndex})">✕</button>
+        `;
+        wrapper.appendChild(newSlot);
+        slotIndex++;
+        document.getElementById('slot_count').value = slotIndex;
+    }
+    
+    function removeSlot(index) {
+        const slot = document.getElementById('slot-' + index);
+        if (slot) {
+            // Instead of removing, just hide and clear values so index logic remains simple
+            slot.style.display = 'none';
+            slot.querySelectorAll('input').forEach(inp => inp.value = '');
+            slot.querySelectorAll('input').forEach(inp => inp.required = false);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Urgences Actuelles — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .list-container { max-width: 1000px; margin: 3rem auto; padding: 0 2rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.5rem; }
+    .page-title h1 { font-size: 2.2rem; color: var(--blood-red); margin-bottom: 0.5rem; }
+    .page-title p { color: var(--text-secondary); }
+    
+    .filter-box { display: flex; align-items: center; gap: 1rem; }
+    .filter-select { padding: 0.6rem 1rem; background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 0.5rem; color: white; font-family: var(--font-body); outline: none; }
+    .filter-select:focus { border-color: var(--blood-red); }
+    .btn-filter { padding: 0.6rem 1.2rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; font-weight: 600; cursor: pointer; }
+    
+    .request-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2rem; margin-bottom: 1.5rem; transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; gap: 1.5rem; }
+    .request-card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); border-color: var(--blood-red); }
+    .request-card.critical { border-left: 5px solid var(--danger); background: linear-gradient(90deg, rgba(231,76,60,0.05), var(--blood-deep) 20%); }
+    
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .hospital-info h2 { font-size: 1.4rem; margin-bottom: 0.3rem; }
+    .hospital-info p { color: var(--text-secondary); font-size: 0.9rem; }
+    .blood-badge-large { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 800; padding: 0.5rem 1.2rem; border-radius: 0.5rem; background: linear-gradient(135deg, #C0152A, #FF4458); color: white; box-shadow: 0 0 15px rgba(192,21,42,0.4); text-align: center; }
+    
+    .card-middle { background: rgba(0,0,0,0.2); padding: 1.25rem; border-radius: 0.75rem; border: 1px dashed var(--border-subtle); }
+    .description { margin-bottom: 1rem; line-height: 1.6; }
+    .progress-section { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+    .progress-bar { flex: 1; margin: 0 1.5rem; height: 8px; background: var(--blood-dark); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--blood-red); }
+    .progress-text { font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; }
+    
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; }
+    .deadline { display: flex; align-items: center; gap: 0.5rem; color: var(--warning); font-weight: 600; font-size: 0.95rem; }
+    
+    .empty-state { text-align: center; padding: 4rem 2rem; background: var(--blood-deep); border: 1px dashed var(--border-subtle); border-radius: 1rem; color: var(--text-secondary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="list-container animate-in">
+    <div class="page-header">
+        <div class="page-title">
+            <h1>Urgences Actuelles</h1>
+            <p>Découvrez les hôpitaux qui ont un besoin immédiat de donneurs.</p>
+        </div>
+        <form method="get" class="filter-box">
+            <select name="blood_group" class="filter-select">
+                <option value="">Tous les groupes</option>
+                {% for bg in blood_groups %}
+                <option value="{{ bg.0 }}" {% if selected_group == bg.0 %}selected{% endif %}>{{ bg.0 }}</option>
+                {% endfor %}
+            </select>
+            <select name="city" class="filter-select">
+                <option value="">Toutes les villes</option>
+                {% for city in cities %}
+                <option value="{{ city }}" {% if selected_city == city %}selected{% endif %}>{{ city }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn-filter">Filtrer</button>
+        </form>
+    </div>
+
+    {% for req in urgent_requests %}
+    <div class="request-card {% if req.urgency == 'critical' %}critical{% endif %}">
+        <div class="card-top">
+            <div class="hospital-info">
+                <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.5rem;">
+                    <h2>{{ req.hospital.name }}</h2>
+                    {% if req.urgency == 'critical' %}
+                    <span style="background:var(--danger); color:white; padding:2px 8px; border-radius:12px; font-size:0.7rem; font-weight:700; animation:pulse 2s infinite;">CRITIQUE</span>
+                    {% elif req.urgency == 'urgent' %}
+                    <span style="background:var(--warning); color:white; padding:2px 8px; border-radius:12px; font-size:0.7rem; font-weight:700;">URGENT</span>
+                    {% endif %}
+                </div>
+                <p>📍 {{ req.hospital.address }}, {{ req.hospital.city }}</p>
+                <p>📞 {{ req.hospital.phone }}</p>
+            </div>
+            <div class="blood-badge-large">{{ req.blood_group }}</div>
+        </div>
+        
+        <div class="card-middle">
+            <p class="description">"{{ req.description }}"</p>
+            <div class="progress-section">
+                <span style="color:var(--text-secondary); font-size:0.9rem;">Progression</span>
+                <div class="progress-bar"><div class="progress-fill" style="width:{{ req.fulfillment_percentage }}%"></div></div>
+                <span class="progress-text">{{ req.quantity_fulfilled }} / {{ req.quantity_needed }}</span>
+            </div>
+        </div>
+        
+        <div class="card-bottom">
+            <div class="deadline">
+                <span>⏱️</span> Expire dans {{ req.hours_remaining }}h ({{ req.deadline|date:"d M H:i" }})
+            </div>
+            {% if user.is_authenticated and hasattr(user, 'donor') %}
+                <a href="{% url 'respond_to_request' req.id %}" class="btn btn-primary" style="padding:0.75rem 1.5rem;">Je suis disponible</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-outline" style="padding:0.75rem 1.5rem;">Connectez-vous pour répondre</a>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <span style="font-size:3rem; margin-bottom:1rem; display:block;">🌟</span>
+        <h3>Aucune urgence signalée.</h3>
+        <p>Il n'y a actuellement aucune demande de sang urgente dans notre réseau. Merci à tous nos héros !</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

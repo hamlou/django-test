@@ -1,0 +1,256 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Boutique Magasin{% endblock %}</title>
+    <link rel='stylesheet' type='text/css' href="{% static 'css/base.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    {% block styles %}{% endblock %}
+</head>
+<body>
+    <!-- Navbar Premium -->
+    <nav class="navbar" style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 2rem;">
+            <a href="/" class="nav-brand">Magasin.</a>
+            <a href="/" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-light, #64748b); text-decoration: none; padding: 0.3rem 0.75rem; border: 1px solid var(--border-color, #e2e8f0); border-radius: 2rem; transition: all 0.2s;" onmouseover="this.style.background='var(--primary-color)';this.style.color='white';this.style.borderColor='var(--primary-color)'" onmouseout="this.style.background='';this.style.color='var(--text-light, #64748b)';this.style.borderColor='var(--border-color, #e2e8f0)'">← Portail</a>
+            <ul class="nav-links">
+                <li><a href="{% url 'vitrine' %}" class="nav-link">Vitrine</a></li>
+                <li><a href="{% url 'index' %}" class="nav-link">Catalogue</a></li>
+                {% if user.is_authenticated %}
+                {% if user.is_staff %}
+                <li><a href="{% url 'dashboard' %}" class="nav-link" style="color: var(--primary-color); font-weight: 600;">📊 Dashboard</a></li>
+                <li><a href="{% url 'nouveau_produit' %}" class="nav-link">Nouveau Produit</a></li>
+                <li><a href="{% url 'nouveauFour' %}" class="nav-link">Fournisseurs</a></li>
+                {% endif %}
+                {% if not user.is_staff %}
+                <li><a href="{% url 'mon_panier' %}" class="nav-link" style="font-weight: 600; color: var(--primary-color);">🛒 Mon Panier</a></li>
+                <li><a href="{% url 'commande' %}" class="nav-link">📝 Mes Commandes</a></li>
+                <li><a href="{% url 'support' %}" class="nav-link">Support</a></li>
+                {% endif %}
+                {% endif %}
+            </ul>
+        </div>
+        
+        <div class="auth-menu" style="display: flex; gap: 1rem; align-items: center; padding-right: 2rem;">
+            {% if user.is_authenticated %}
+            <div class="user-profile" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-main); font-weight: 500;">
+                <div style="width: 35px; height: 35px; border-radius: 50%; background: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                    {{ user.username|make_list|first|upper }}
+                </div>
+                <span>{{ user.username }}</span>
+                <form id="logout-form-base" method="post" action="{% url 'logout' %}" style="display: inline; margin-left: 1rem;">
+                    {% csrf_token %}
+                    <button type="submit" onclick="handleLogout(event, 'logout-form-base')" style="background: none; border: none; color: #ef4444; font-weight: 600; cursor: pointer; font-family: inherit;">Déconnexion</button>
+                </form>
+            </div>
+            {% else %}
+            <a href="{% url 'login' %}" style="color: var(--text-main); text-decoration: none; font-weight: 500;">Connexion</a>
+            <a href="{% url 'register' %}" style="background: var(--primary-color); color: white; padding: 0.5rem 1rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 500; transition: transform 0.2s;">S'inscrire</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Toast Notifications -->
+    {% if messages %}
+    <div class="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;">
+        {% for message in messages %}
+        <div class="toast" style="background: white; border-left: 4px solid {% if message.tags == 'success' %}#10b981{% elif message.tags == 'error' %}#ef4444{% else %}#3b82f6{% endif %}; padding: 1rem 1.5rem; border-radius: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px;">
+            <span style="color: #1e293b; font-weight: 500;">{{ message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <style>
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        .toast { animation: slideIn 0.3s ease-out forwards, fadeOut 0.5s ease-in 4.5s forwards; }
+    </style>
+    {% endif %}
+
+    <!-- Layout Global -->
+    <div class="layout-container">
+        <!-- Barre Latérale (Catégories) -->
+        <aside class="sidebar">
+            <h3>Catégories</h3>
+            <ul class="category-list">
+                <li>
+                    <a href="{% url 'index' %}" class="category-link {% if not active_category %}active{% endif %}">
+                        Toutes les catégories
+                    </a>
+                </li>
+                {% for cat in categories %}
+                <li>
+                    <a href="{% url 'index' %}?category={{ cat.id }}" class="category-link {% if active_category == cat.id %}active{% endif %}">
+                        {{ cat.name }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </aside>
+
+        <!-- Contenu Principal -->
+        <main class="main-content">
+            {% block content %}
+            {% endblock %}
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
+        import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyDc4522YTk8Rsrji-HqHnXEjKKTVpods9g",
+            authDomain: "django-ef20b.firebaseapp.com",
+            projectId: "django-ef20b",
+            storageBucket: "django-ef20b.firebasestorage.app",
+            messagingSenderId: "916275072461",
+            appId: "1:916275072461:web:e84991916797cb96118884",
+            measurementId: "G-GB8PJXN4MB"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const auth = getAuth(app);
+        
+        window.firebaseAuth = auth;
+        window.firebaseSignOut = signOut;
+    </script>
+    <script>
+        window.handleLogout = function(e, formId) {
+            e.preventDefault();
+            if (window.firebaseAuth && window.firebaseSignOut) {
+                window.firebaseSignOut(window.firebaseAuth).then(() => {
+                    document.getElementById(formId).submit();
+                }).catch(() => {
+                    document.getElementById(formId).submit();
+                });
+            } else {
+                document.getElementById(formId).submit();
+            }
+        };
+    </script>
+
+    <!-- AI Chatbot Widget -->
+    <div id="ai-chatbot" style="position: fixed; bottom: 20px; right: 20px; z-index: 10000; font-family: inherit;">
+        <button id="chatbot-toggle" style="width: 60px; height: 60px; border-radius: 50%; background: var(--primary-color); color: white; border: none; box-shadow: var(--shadow-lg); cursor: pointer; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; transition: transform 0.3s;">💬</button>
+        
+        <div id="chatbot-window" style="display: none; position: absolute; bottom: 80px; right: 0; width: 350px; height: 450px; background: white; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); flex-direction: column; overflow: hidden;">
+            <div style="background: var(--primary-color); color: white; padding: 1rem; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
+                <span>Assistant Magasin IA</span>
+                <button id="chatbot-close" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem;">×</button>
+            </div>
+            
+            <div id="chatbot-messages" style="flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; background: #f8fafc;">
+                <div style="align-self: flex-start; background: #e2e8f0; padding: 0.75rem 1rem; border-radius: 1rem 1rem 1rem 0; max-width: 80%; font-size: 0.9rem; color: #1e293b;">
+                    Bonjour ! Je suis l'assistant virtuel de Magasin ERP, propulsé par NVIDIA IA. Comment puis-je vous aider aujourd'hui ?
+                </div>
+            </div>
+            
+            <form id="chatbot-form" style="padding: 1rem; border-top: 1px solid var(--border-color); display: flex; gap: 0.5rem; background: white;">
+                {% csrf_token %}
+                <input type="text" id="chatbot-input" placeholder="Écrivez votre message..." style="flex: 1; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 2rem; outline: none; transition: border-color 0.2s;">
+                <button type="submit" style="background: var(--primary-color); color: white; border: none; border-radius: 50%; width: 45px; height: 45px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">➤</button>
+            </form>
+        </div>
+    </div>
+    
+    <style>
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+        }
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+
+    <script>
+        const chatToggle = document.getElementById('chatbot-toggle');
+        const chatWindow = document.getElementById('chatbot-window');
+        const chatClose = document.getElementById('chatbot-close');
+        const chatForm = document.getElementById('chatbot-form');
+        const chatInput = document.getElementById('chatbot-input');
+        const chatMessages = document.getElementById('chatbot-messages');
+
+        chatToggle.addEventListener('click', () => {
+            chatWindow.style.display = chatWindow.style.display === 'none' ? 'flex' : 'none';
+        });
+        
+        chatClose.addEventListener('click', () => {
+            chatWindow.style.display = 'none';
+        });
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            const userDiv = document.createElement('div');
+            userDiv.style.cssText = 'align-self: flex-end; background: var(--primary-color); color: white; padding: 0.75rem 1rem; border-radius: 1rem 1rem 0 1rem; max-width: 80%; font-size: 0.9rem;';
+            userDiv.textContent = message;
+            chatMessages.appendChild(userDiv);
+            chatInput.value = '';
+            
+            // Add loading state
+            const loadingDiv = document.createElement('div');
+            loadingDiv.style.cssText = 'align-self: flex-start; background: #e2e8f0; border-radius: 1rem 1rem 1rem 0; font-size: 0.9rem; color: #1e293b;';
+            loadingDiv.innerHTML = '<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            fetch('/magasin/api/chat/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(res => res.json())
+            .then(data => {
+                chatMessages.removeChild(loadingDiv);
+                const botDiv = document.createElement('div');
+                botDiv.style.cssText = 'align-self: flex-start; background: #e2e8f0; padding: 0.75rem 1rem; border-radius: 1rem 1rem 1rem 0; max-width: 85%; font-size: 0.9rem; color: #1e293b; line-height: 1.5;';
+                if (data.response) {
+                    // Render markdown so links are clickable
+                    botDiv.innerHTML = marked.parse(data.response);
+                    // Style links inside chatbot
+                    botDiv.querySelectorAll('a').forEach(a => {
+                        a.style.cssText = 'color: #4f46e5; font-weight: 600; text-decoration: underline;';
+                        a.target = '_blank';
+                    });
+                } else {
+                    botDiv.textContent = 'Erreur: Impossible de contacter l\'IA.';
+                }
+                chatMessages.appendChild(botDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            })
+            .catch(err => {
+                chatMessages.removeChild(loadingDiv);
+                const errorDiv = document.createElement('div');
+                errorDiv.style.cssText = 'align-self: flex-start; background: #fee2e2; color: #ef4444; padding: 0.75rem 1rem; border-radius: 1rem 1rem 1rem 0; max-width: 80%; font-size: 0.9rem;';
+                errorDiv.textContent = 'Erreur de connexion.';
+                chatMessages.appendChild(errorDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            });
+        });
+    </script>
+</body>
+</html>

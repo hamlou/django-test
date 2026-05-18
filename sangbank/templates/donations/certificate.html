@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Certificat de Don -- BloodConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print { display: none !important; }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #1A0A0A;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .certificate {
+            width: 800px;
+            background: linear-gradient(160deg, #2D0E0E, #1A0A0A);
+            border: 2px solid rgba(192,21,42,0.4);
+            border-radius: 1.5rem;
+            padding: 4rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .certificate::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(192,21,42,0.08), transparent 70%);
+        }
+
+        .cert-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .cert-logo {
+            font-family: 'Fraunces', serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #C0152A;
+            margin-bottom: 1rem;
+        }
+
+        .cert-title {
+            font-family: 'Fraunces', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.9);
+            border-bottom: 1px solid rgba(192,21,42,0.3);
+            padding-bottom: 1rem;
+        }
+
+        .cert-body {
+            text-align: center;
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        .cert-statement {
+            font-size: 1.1rem;
+            line-height: 2;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .cert-name {
+            font-family: 'Fraunces', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            margin: 1.5rem 0;
+            border-bottom: 2px solid rgba(192,21,42,0.4);
+            padding-bottom: 0.5rem;
+            display: inline-block;
+        }
+
+        .cert-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 2.5rem 0;
+            padding: 2rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 1rem;
+            border: 1px solid rgba(192,21,42,0.15);
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-value {
+            font-family: 'Fraunces', serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #C0152A;
+        }
+
+        .cert-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(192,21,42,0.15);
+            position: relative;
+        }
+
+        .cert-signature {
+            text-align: center;
+        }
+
+        .signature-line {
+            width: 200px;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            margin-bottom: 0.5rem;
+            height: 30px;
+        }
+
+        .signature-label {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .cert-id {
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.2);
+            text-align: right;
+        }
+
+        .print-btn {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 1rem 2rem;
+            background: #C0152A;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            box-shadow: 0 4px 15px rgba(192,21,42,0.4);
+        }
+        .print-btn:hover { transform: translateY(-2px); }
+
+        .back-btn {
+            position: fixed;
+            top: 2rem;
+            left: 2rem;
+            padding: 1rem 2rem;
+            background: transparent;
+            color: rgba(255,255,255,0.6);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            text-decoration: none;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.05); color: white; }
+    </style>
+</head>
+<body>
+    <a href="{% url 'donation_history' %}" class="back-btn no-print">&larr; Retour</a>
+    <button class="print-btn no-print" onclick="window.print()">Imprimer le certificat</button>
+
+    <div class="certificate">
+        <div class="cert-header">
+            <div class="cert-logo">BloodConnect</div>
+            <div class="cert-title">Certificat de Don de Sang</div>
+        </div>
+
+        <div class="cert-body">
+            <p class="cert-statement">Nous attestons par la presente que</p>
+            <div class="cert-name">{{ donor.user.get_full_name|default:donor.user.username }}</div>
+            <p class="cert-statement">
+                a effectue un don de sang volontaire et verifie<br>
+                aupres de notre etablissement partenaire.
+            </p>
+        </div>
+
+        <div class="cert-details">
+            <div class="detail-item">
+                <div class="detail-label">Groupe Sanguin</div>
+                <div class="detail-value">{{ donor.blood_group }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Date du Don</div>
+                <div class="detail-value">{{ donation.donation_date|date:"d F Y" }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Hopital</div>
+                <div class="detail-value">{{ hospital.name }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Total Dons</div>
+                <div class="detail-value">{{ donor.total_donations }}</div>
+            </div>
+        </div>
+
+        <div class="cert-footer">
+            <div class="cert-signature">
+                <div class="signature-line"></div>
+                <div class="signature-label">Signature de l'hopital</div>
+            </div>
+            <div class="cert-signature">
+                <div class="signature-line"></div>
+                <div class="signature-label">Cachet BloodConnect</div>
+            </div>
+        </div>
+
+        <div class="cert-id" style="margin-top:2rem;">
+            REF: BC-DON-{{ donation.id }}-{{ donation.donation_date|date:"Ymd" }}
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,172 @@
+{% extends 'blog/base_blog.html' %}
+{% load static %}
+
+{% block title %}Le Blog - Tous les Articles{% endblock %}
+
+{% block extra_styles %}
+.page-hero { text-align: center; padding: 3rem 0 2rem; border-bottom: 1px solid var(--border); margin-bottom: 2.5rem; }
+.page-hero h1 { font-family: var(--font-serif); font-size: 3rem; font-weight: 700; color: var(--ink); margin-bottom: 0.5rem; }
+.page-hero p { color: var(--ink-light); font-size: 1.1rem; }
+
+/* Search bar */
+.search-bar { max-width: 500px; margin: 1.5rem auto 0; display: flex; gap: 0.5rem; }
+.search-bar input { flex: 1; padding: 0.65rem 1rem; border: 1px solid var(--border); border-radius: 2rem; font-size: 0.9rem; background: white; outline: none; transition: border-color 0.2s; }
+.search-bar input:focus { border-color: var(--accent); }
+.search-bar button { padding: 0.65rem 1.25rem; background: var(--accent); color: white; border: none; border-radius: 2rem; cursor: pointer; font-weight: 500; }
+
+/* Tags filter */
+.tags-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2rem; align-items: center; }
+.tag-pill { padding: 0.3rem 0.85rem; border-radius: 2rem; font-size: 0.78rem; font-weight: 500; text-decoration: none; background: var(--tag-bg); color: var(--ink-light); transition: all 0.2s; border: 1px solid transparent; }
+.tag-pill:hover, .tag-pill.active { background: var(--ink); color: white; }
+.tag-pill.all.active { background: var(--accent); }
+
+/* Grid */
+.posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 2rem; }
+
+/* Card */
+.post-card { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--border); transition: transform 0.25s, box-shadow 0.25s; display: flex; flex-direction: column; }
+.post-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+.card-image { height: 200px; background: linear-gradient(135deg, var(--ink) 0%, #334155 100%); position: relative; overflow: hidden; }
+.card-image img { width: 100%; height: 100%; object-fit: cover; }
+.card-image .placeholder-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; opacity: 0.3; }
+.card-status { position: absolute; top: 1rem; left: 1rem; padding: 0.25rem 0.75rem; border-radius: 2rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.status-draft { background: #fef3c7; color: #92400e; }
+.status-published { background: #d1fae5; color: #065f46; }
+
+.card-body { padding: 1.5rem; flex: 1; display: flex; flex-direction: column; }
+.card-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.card-tag { font-size: 0.7rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; }
+.card-tag:hover { text-decoration: underline; }
+.card-title { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 0.5rem; line-height: 1.4; text-decoration: none; display: block; }
+.card-title:hover { color: var(--accent); }
+.card-excerpt { color: var(--ink-light); font-size: 0.9rem; line-height: 1.6; flex: 1; }
+.card-footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+.card-meta { font-size: 0.8rem; color: var(--ink-light); display: flex; align-items: center; gap: 0.5rem; }
+.meta-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: white; font-size: 0.65rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.card-stats { font-size: 0.75rem; color: var(--ink-light); display: flex; gap: 0.75rem; }
+.read-btn { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: 0.3rem; }
+.read-btn:hover { gap: 0.5rem; }
+
+/* Drafts sidebar */
+.page-layout { display: grid; grid-template-columns: 1fr 260px; gap: 3rem; align-items: start; }
+.sidebar-box { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; position: sticky; top: 80px; }
+.sidebar-title { font-family: var(--font-serif); font-size: 1rem; font-weight: 700; margin-bottom: 1rem; color: var(--ink); padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.draft-item { padding: 0.6rem 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.draft-item:last-child { border-bottom: none; }
+.draft-name { font-size: 0.85rem; color: var(--ink-light); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.draft-name a { color: inherit; text-decoration: none; }
+.draft-name a:hover { color: var(--accent); }
+.draft-badge { font-size: 0.65rem; background: #fef3c7; color: #92400e; padding: 0.15rem 0.5rem; border-radius: 2rem; font-weight: 600; white-space: nowrap; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 4rem 0; color: var(--ink-light); }
+.empty-state h3 { font-family: var(--font-serif); font-size: 1.5rem; color: var(--ink); margin-bottom: 0.5rem; }
+
+/* Pagination */
+.pagination { display: flex; justify-content: center; gap: 0.5rem; margin-top: 3rem; }
+.pagination a, .pagination span { padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.875rem; text-decoration: none; color: var(--ink-light); background: white; transition: all 0.2s; }
+.pagination a:hover { background: var(--tag-bg); color: var(--ink); }
+.pagination .current { background: var(--ink); color: white; border-color: var(--ink); }
+
+@media(max-width: 900px) { .page-layout { grid-template-columns: 1fr; } .posts-grid { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<div class="page-hero">
+    <h1>Explorez nos articles</h1>
+    <p>Découvrez des idées, tutoriels et actualités publiés par notre communauté.</p>
+    <form class="search-bar" method="get">
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Rechercher un article...">
+        <button type="submit">🔍</button>
+    </form>
+</div>
+
+{% if tags %}
+<div class="tags-row">
+    <a href="{% url 'blog_home' %}" class="tag-pill all {% if not active_tag %}active{% endif %}">Tous</a>
+    {% for tag in tags %}
+    <a href="?tag={{ tag.slug }}" class="tag-pill {% if active_tag == tag.slug %}active{% endif %}">{{ tag.name }}</a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="page-layout">
+    <div>
+        {% if posts %}
+        <div class="posts-grid">
+            {% for post in posts %}
+            <article class="post-card">
+                <div class="card-image">
+                    {% if post.image %}
+                        <img src="{{ post.image.url }}" alt="{{ post.title }}">
+                    {% else %}
+                        <div class="placeholder-icon">📝</div>
+                    {% endif %}
+                    {% if user == post.author %}
+                    <span class="card-status {% if post.status == 1 %}status-published{% else %}status-draft{% endif %}">
+                        {% if post.status == 1 %}Publié{% else %}Brouillon{% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if post.tags.all %}
+                    <div class="card-tags">
+                        {% for tag in post.tags.all %}<a href="?tag={{ tag.slug }}" class="card-tag">#{{ tag.name }}</a>{% endfor %}
+                    </div>
+                    {% endif %}
+                    <a href="{{ post.get_absolute_url }}" class="card-title">{{ post.title }}</a>
+                    <p class="card-excerpt">{{ post.excerpt|truncatechars:120 }}</p>
+                </div>
+                <footer class="card-footer">
+                    <div class="card-meta">
+                        <div class="meta-avatar">{{ post.author.username|make_list|first|upper }}</div>
+                        <div>
+                            <div>{{ post.author.username }}</div>
+                            <div style="font-size:0.72rem;">{{ post.created_on|date:"d M Y" }}</div>
+                        </div>
+                    </div>
+                    <div class="card-stats">
+                        <span>👁 {{ post.views_count }}</span>
+                        <span>💬 {{ post.comment_count }}</span>
+                    </div>
+                    <a href="{{ post.get_absolute_url }}" class="read-btn">Lire →</a>
+                </footer>
+            </article>
+            {% endfor %}
+        </div>
+
+        {% if is_paginated %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">←</a>{% endif %}
+            <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">→</a>{% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+            <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+            <h3>Aucun article trouvé</h3>
+            <p>{% if search_query %}Essayez un autre terme de recherche.{% else %}Soyez le premier à publier !{% endif %}</p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'blog_create' %}" class="btn btn-primary" style="margin-top:1.5rem;">✏️ Écrire un article</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if user.is_authenticated and my_drafts %}
+    <aside>
+        <div class="sidebar-box">
+            <div class="sidebar-title">📄 Mes Brouillons</div>
+            {% for draft in my_drafts %}
+            <div class="draft-item">
+                <span class="draft-name"><a href="{% url 'blog_update' draft.slug %}">{{ draft.title }}</a></span>
+                <span class="draft-badge">Brouillon</span>
+            </div>
+            {% endfor %}
+        </div>
+    </aside>
+    {% endif %}
+</div>
+{% endblock %}

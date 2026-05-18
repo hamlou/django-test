@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load dict_extras %}
+{% block title %}{{ campaign.name }} — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-container { max-width: 900px; margin: 3rem auto; padding: 0 2rem; }
+    .campaign-header { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2.5rem; margin-bottom: 2rem; }
+    .title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+    .title-row h1 { font-size: 2rem; margin-bottom: 0.3rem; }
+    .hospital-name { color: var(--blood-red); font-weight: 700; font-size: 1.1rem; text-transform: uppercase; }
+    .date-badge { background: rgba(192,21,42,0.1); border: 1px solid rgba(192,21,42,0.3); color: var(--white-pure); padding: 0.5rem 1rem; border-radius: 0.5rem; font-family: var(--font-mono); font-weight: 700; text-align: center; }
+    
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(192,21,42,0.1); }
+    .meta-item { display: flex; align-items: flex-start; gap: 1rem; }
+    .meta-icon { font-size: 1.5rem; }
+    .meta-content h4 { color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; margin-bottom: 0.2rem; }
+    .meta-content p { font-weight: 600; }
+    
+    .slots-section { margin-top: 3rem; }
+    .slots-section h2 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+    
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+    .slot-card { background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.5rem; transition: transform 0.2s; }
+    .slot-card:hover { transform: translateY(-3px); border-color: rgba(192,21,42,0.5); }
+    
+    .slot-time { font-family: var(--font-mono); font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; text-align: center; color: var(--white-pure); }
+    .slot-capacity { text-align: center; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem; }
+    
+    .btn-register { width: 100%; padding: 0.8rem; background: var(--blood-red); color: white; border: none; border-radius: 0.5rem; font-weight: 700; cursor: pointer; text-align: center; }
+    .btn-register:hover { background: var(--blood-crimson); }
+    
+    .btn-full { width: 100%; padding: 0.8rem; background: rgba(255,255,255,0.1); color: var(--text-secondary); border: 1px solid var(--border-subtle); border-radius: 0.5rem; font-weight: 700; text-align: center; cursor: not-allowed; }
+    
+    .registered-box { background: rgba(46,204,113,0.1); border: 1px solid rgba(46,204,113,0.3); border-radius: 0.5rem; padding: 1rem; text-align: center; }
+    .registered-box p { color: var(--success); font-weight: 700; margin-bottom: 0.5rem; }
+    .btn-cancel { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 0.4rem 0.8rem; border-radius: 0.4rem; font-size: 0.8rem; cursor: pointer; }
+    .btn-cancel:hover { background: rgba(231,76,60,0.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-container animate-in">
+    <div class="campaign-header">
+        <div class="title-row">
+            <div>
+                <h1>{{ campaign.name }}</h1>
+                <div class="hospital-name">{{ campaign.hospital.name }}</div>
+            </div>
+            <div class="date-badge">
+                <div style="font-size:0.8rem; color:var(--text-secondary);">DATE</div>
+                {{ campaign.date|date:"d M Y" }}
+            </div>
+        </div>
+        
+        <p style="font-size:1.1rem; line-height:1.6; color:var(--white-muted);">{{ campaign.description }}</p>
+        
+        <div class="meta-grid">
+            <div class="meta-item">
+                <div class="meta-icon">📍</div>
+                <div class="meta-content">
+                    <h4>Lieu de collecte</h4>
+                    <p>{{ campaign.location }}<br>{{ campaign.city }}</p>
+                </div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-icon">🩸</div>
+                <div class="meta-content">
+                    <h4>Groupes ciblés</h4>
+                    <p>
+                        {% if campaign.target_blood_groups %}
+                            {% for bg in campaign.target_blood_groups %}
+                                <span class="badge-blood" style="margin-right:4px;">{{ bg }}</span>
+                            {% endfor %}
+                        {% else %}
+                            Tous les groupes sont les bienvenus
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slots-section">
+        <h2>Choisissez votre créneau horaire</h2>
+        <div class="slot-grid">
+            {% for slot in slots %}
+                {% if slot.id in donor_registrations %}
+                    <div class="slot-card" style="border-color:var(--success);">
+                        <div class="slot-time">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</div>
+                        <div class="registered-box">
+                            {% with reg=donor_registrations|get_item:slot.id %}
+                                {% if reg.status == 'confirmed' %}
+                                    <p style="color:var(--success);">✓ Inscription confirmée</p>
+                                {% elif reg.status == 'pending' %}
+                                    <p style="color:var(--warning);">⏳ En attente de confirmation</p>
+                                {% endif %}
+                            {% endwith %}
+                            <form method="post" action="{% url 'cancel_registration' donor_registrations|get_item:slot.id|get_attr:'id' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-cancel" onclick="return confirm('Annuler votre inscription ?');">Annuler l'inscription</button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="slot-card">
+                        <div class="slot-time">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</div>
+                        <div class="slot-capacity">{{ slot.available_spots }} places restantes sur {{ slot.capacity }}</div>
+                        
+                        {% if user.is_authenticated and hasattr(user, 'donor') %}
+                            {% if slot.is_full %}
+                                <div class="btn-full">Complet</div>
+                            {% else %}
+                                <a href="{% url 'register_for_slot' slot.id %}" class="btn-register" style="display:block;">S'inscrire</a>
+                            {% endif %}
+                        {% elif not user.is_authenticated %}
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="btn-full" style="display:block; background:rgba(192,21,42,0.1); color:var(--blood-red);">Connectez-vous</a>
+                        {% else %}
+                            <div class="btn-full">Espace donneur requis</div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div style="margin-top:3rem; text-align:center;">
+        <a href="{% url 'campaign_list' %}" class="btn btn-outline">← Voir toutes les campagnes</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Réponses à la demande — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .resp-container { max-width: 900px; margin: 3rem auto; padding: 0 2rem; }
+    .req-header { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2rem; margin-bottom: 2rem; }
+    .req-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .req-title h2 { font-size: 1.6rem; }
+    .req-stats { display: flex; gap: 2rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(192,21,42,0.1); }
+    .stat { display: flex; flex-direction: column; }
+    .stat-val { font-size: 1.4rem; font-weight: 700; font-family: var(--font-mono); }
+    .stat-label { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; }
+
+    .resp-card { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .resp-info h3 { font-size: 1.2rem; margin-bottom: 0.3rem; }
+    .resp-meta { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem; }
+    .resp-notes { background: rgba(255,255,255,0.05); padding: 0.8rem; border-radius: 0.5rem; font-size: 0.9rem; font-style: italic; margin-top: 0.5rem; }
+    .resp-actions { display: flex; gap: 0.5rem; }
+    
+    .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+    .status-pending { background: rgba(243,156,18,0.2); color: var(--warning); border: 1px solid rgba(243,156,18,0.4); }
+    .status-confirmed { background: rgba(46,204,113,0.2); color: var(--success); border: 1px solid rgba(46,204,113,0.4); }
+    .status-cancelled { background: rgba(231,76,60,0.2); color: var(--danger); border: 1px solid rgba(231,76,60,0.4); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="resp-container animate-in">
+    <div class="req-header">
+        <div class="req-title">
+            <h2>Demande Urgente <span class="badge-blood" data-group="{{ urgent_request.blood_group }}">{{ urgent_request.blood_group }}</span></h2>
+            {% if urgent_request.is_critical %}<span style="color:var(--danger); font-size:0.8rem; font-weight:700; border:1px solid var(--danger); padding:2px 8px; border-radius:1rem;">CRITIQUE</span>{% endif %}
+        </div>
+        <p style="color:var(--text-secondary);">Créée le {{ urgent_request.created_at|date:"d M Y à H:i" }} · Expire le {{ urgent_request.deadline|date:"d M Y à H:i" }}</p>
+        
+        <div class="req-stats">
+            <div class="stat">
+                <span class="stat-val" style="color:var(--blood-red);">{{ urgent_request.quantity_needed }}</span>
+                <span class="stat-label">Poches Requises</span>
+            </div>
+            <div class="stat">
+                <span class="stat-val" style="color:var(--success);">{{ urgent_request.quantity_fulfilled }}</span>
+                <span class="stat-label">Poches Obtenues</span>
+            </div>
+            <div class="stat">
+                <span class="stat-val">{{ responses|length }}</span>
+                <span class="stat-label">Donneurs Engagés</span>
+            </div>
+        </div>
+    </div>
+
+    <h3 style="margin-bottom:1.5rem;">Donneurs ayant répondu</h3>
+    
+    {% for resp in responses %}
+    <div class="resp-card">
+        <div class="resp-info">
+            <h3>{{ resp.donor.user.get_full_name|default:resp.donor.user.username }} <span style="font-size:0.9rem; color:var(--text-secondary); font-family:var(--font-mono);">[{{ resp.donor.blood_group }}]</span></h3>
+            <p class="resp-meta">📞 {{ resp.donor.phone }} · 📍 {{ resp.donor.city }} · Répondu il y a {{ resp.responded_at|timesince }}</p>
+            {% if resp.notes %}
+                <div class="resp-notes">"{{ resp.notes }}"</div>
+            {% endif %}
+        </div>
+        
+        <div style="text-align:right;">
+            <div style="margin-bottom:1rem;">
+                {% if resp.status == 'pending' %}<span class="status-badge status-pending">En attente</span>
+                {% elif resp.status == 'confirmed' %}<span class="status-badge status-confirmed">Confirmé</span>
+                {% else %}<span class="status-badge status-cancelled">Annulé</span>{% endif %}
+            </div>
+            
+            {% if resp.status == 'pending' %}
+            <form method="post" class="resp-actions">
+                {% csrf_token %}
+                <input type="hidden" name="response_id" value="{{ resp.id }}">
+                <button type="submit" name="action" value="confirm" class="btn btn-primary" style="padding:0.4rem 0.8rem; font-size:0.85rem; background:var(--success);">Confirmer</button>
+                <button type="submit" name="action" value="cancel" class="btn btn-outline" style="padding:0.4rem 0.8rem; font-size:0.85rem; color:var(--danger); border-color:var(--danger);">Annuler</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center; padding:3rem; background:rgba(0,0,0,0.2); border-radius:1rem; border:1px dashed var(--border-subtle); color:var(--text-secondary);">
+        Aucun donneur n'a encore répondu à cette urgence.
+    </div>
+    {% endfor %}
+
+    <div style="margin-top:2rem;">
+        <a href="{% url 'hospital_dashboard' %}" class="btn btn-outline">← Retour au tableau de bord</a>
+    </div>
+</div>
+{% endblock %}

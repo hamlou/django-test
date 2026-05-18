@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Le Blog{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1a1a2e;
+            --ink-light: #4a5568;
+            --paper: #fdfcf8;
+            --surface: #ffffff;
+            --accent: #e85d3a;
+            --accent-hover: #c94a28;
+            --border: #e8e3d9;
+            --tag-bg: #f0ede6;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
+            --shadow-lg: 0 20px 25px -5px rgba(0,0,0,0.08), 0 10px 10px -5px rgba(0,0,0,0.04);
+            --radius: 0.75rem;
+            --font-serif: 'Playfair Display', Georgia, serif;
+            --font-sans: 'Inter', system-ui, sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); min-height: 100vh; }
+
+        /* ── Top Bar ─────────────────────── */
+        .topbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 64px;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-brand { display: flex; align-items: center; gap: 1.5rem; }
+        .blog-logo { font-family: var(--font-serif); font-size: 1.6rem; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.03em; }
+        .blog-logo span { color: var(--accent); }
+        .back-home { font-size: 0.8rem; color: var(--ink-light); text-decoration: none; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 2rem; transition: all 0.2s; }
+        .back-home:hover { background: var(--tag-bg); color: var(--ink); }
+
+        .topbar-nav { display: flex; align-items: center; gap: 1rem; }
+        .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1.25rem; border-radius: 2rem; font-size: 0.875rem; font-weight: 500; text-decoration: none; border: none; cursor: pointer; transition: all 0.2s; font-family: var(--font-sans); }
+        .btn-primary { background: var(--ink); color: white; }
+        .btn-primary:hover { background: var(--accent); transform: translateY(-1px); }
+        .btn-ghost { background: transparent; color: var(--ink-light); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--tag-bg); color: var(--ink); }
+        .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #dc2626; color: white; }
+
+        .user-chip { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--ink-light); }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; }
+        .logout-btn { background: none; border: none; color: #dc2626; font-size: 0.8rem; cursor: pointer; font-family: inherit; padding: 0; }
+
+        /* ── Toast ───────────────────────── */
+        .toast-stack { position: fixed; top: 80px; right: 1.5rem; z-index: 999; display: flex; flex-direction: column; gap: 0.75rem; }
+        .toast { background: white; padding: 0.875rem 1.25rem; border-radius: var(--radius); box-shadow: var(--shadow-lg); border-left: 4px solid #10b981; font-size: 0.875rem; font-weight: 500; color: var(--ink); animation: slideInToast 0.3s ease-out, fadeOutToast 0.4s ease 4.6s forwards; }
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideInToast { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOutToast { to { opacity: 0; pointer-events: none; } }
+
+        /* ── Main layout ─────────────────── */
+        .page-content { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+        /* ── Breadcrumb ──────────────────── */
+        .breadcrumb { font-size: 0.8rem; color: var(--ink-light); margin-bottom: 2rem; display: flex; gap: 0.5rem; align-items: center; }
+        .breadcrumb a { color: var(--ink-light); text-decoration: none; }
+        .breadcrumb a:hover { color: var(--accent); }
+
+        {% block extra_styles %}{% endblock %}
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="{% url 'blog_home' %}" class="blog-logo">le<span>.</span>blog</a>
+            <a href="{% url 'accueil' %}" class="back-home">← Portail</a>
+        </div>
+        <nav class="topbar-nav">
+            {% if user.is_authenticated %}
+                <a href="{% url 'blog_create' %}" class="btn btn-primary">✏️ Nouvel Article</a>
+                <div class="user-chip">
+                    <div class="avatar">{{ user.username|make_list|first|upper }}</div>
+                    <span>{{ user.username }}</span>
+                    <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-btn">Déconnexion</button>
+                    </form>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-ghost">Connexion</a>
+                <a href="{% url 'register' %}" class="btn btn-primary">S'inscrire</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% if messages %}
+    <div class="toast-stack">
+        {% for message in messages %}
+        <div class="toast {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="page-content">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

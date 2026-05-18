@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Liste des Hôpitaux — BloodConnect Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .list-container { max-width: 1200px; margin: 3rem auto; padding: 0 2rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .page-title h1 { font-size: 2rem; color: var(--blood-red); margin-bottom: 0.5rem; }
+    
+    .data-table-container { background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle); border-radius: 1rem; overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    .data-table th { text-align: left; padding: 1rem; color: var(--white-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-subtle); background: var(--blood-deep); }
+    .data-table td { padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.95rem; }
+    .data-table tr:hover td { background: rgba(192,21,42,0.05); }
+    
+    .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+    .status-ok { background: rgba(46,204,113,0.15); color: var(--success); border: 1px solid rgba(46,204,113,0.3); }
+    .status-wait { background: rgba(243,156,18,0.15); color: var(--warning); border: 1px solid rgba(243,156,18,0.3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="list-container animate-in">
+    <div class="page-header">
+        <div class="page-title">
+            <h1>Liste des Hôpitaux</h1>
+            <p style="color:var(--text-secondary);">Liste complète des établissements de santé inscrits.</p>
+        </div>
+        <div>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-outline">Retour Dashboard</a>
+        </div>
+    </div>
+    
+    <div class="data-table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nom de l'établissement</th>
+                    <th>Ville</th>
+                    <th>Agrément</th>
+                    <th>Contact</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for hosp in hospitals %}
+                <tr>
+                    <td style="color:var(--text-secondary); font-family:var(--font-mono);">#{{ hosp.id }}</td>
+                    <td style="font-weight:600;">{{ hosp.name }}</td>
+                    <td>{{ hosp.city }}</td>
+                    <td><span style="font-family:var(--font-mono);">{{ hosp.approval_number }}</span></td>
+                    <td>
+                        <div style="font-size:0.9rem;">{{ hosp.phone }}</div>
+                        <div style="font-size:0.8rem; color:var(--text-secondary);">{{ hosp.user.email }}</div>
+                    </td>
+                    <td>
+                        {% if hosp.is_validated %}
+                            <span class="status-badge status-ok">Validé</span>
+                        {% else %}
+                            <span class="status-badge status-wait">En attente</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if not hosp.is_validated %}
+                        <form method="post" action="{% url 'validate_hospital' hosp.id %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" name="action" value="validate" class="btn btn-outline" style="padding:0.3rem 0.6rem; font-size:0.8rem; border-color:var(--success); color:var(--success);">Valider</button>
+                        </form>
+                        {% else %}
+                        <span style="color:var(--text-secondary); font-size:0.85rem;">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:3rem; color:var(--text-secondary);">
+                        Aucun hôpital inscrit.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Mon Historique de Dons — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-container { max-width: 800px; margin: 3rem auto; padding: 0 2rem; }
+    .page-title { margin-bottom: 2rem; font-size: 2rem; }
+    .history-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 2rem; }
+    
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: rgba(192,21,42,0.3); }
+    
+    .timeline-item { position: relative; margin-bottom: 2rem; }
+    .timeline-item:last-child { margin-bottom: 0; }
+    .timeline-marker { position: absolute; left: -2.35rem; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--blood-red); border: 3px solid var(--blood-deep); box-shadow: 0 0 0 2px rgba(192,21,42,0.3); }
+    .timeline-item.verified .timeline-marker { background: var(--success); box-shadow: 0 0 0 2px rgba(46,204,113,0.3); }
+    
+    .timeline-content { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.5rem; }
+    .timeline-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+    .timeline-hospital { font-size: 1.2rem; font-weight: 700; color: white; margin-bottom: 0.3rem; }
+    .timeline-date { color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.9rem; }
+    
+    .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .status-verified { background: rgba(46,204,113,0.15); color: var(--success); border: 1px solid rgba(46,204,113,0.3); }
+    .status-pending { background: rgba(243,156,18,0.15); color: var(--warning); border: 1px solid rgba(243,156,18,0.3); }
+    
+    .timeline-notes { font-style: italic; color: var(--white-muted); font-size: 0.9rem; border-left: 3px solid var(--border-subtle); padding-left: 1rem; margin-top: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container animate-in">
+    <h1 class="page-title">📜 Historique des Dons</h1>
+    
+    <div class="history-card">
+        <div class="timeline">
+            {% for don in donations %}
+            <div class="timeline-item {% if don.is_verified %}verified{% endif %}">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content">
+                    <div class="timeline-header">
+                        <div>
+                            <div class="timeline-hospital">{{ don.hospital.name }}</div>
+                            <div class="timeline-date">{{ don.donation_date|date:"l d F Y" }}</div>
+                        </div>
+                        {% if don.is_verified %}
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <a href="{% url 'donation_certificate' don.id %}" class="btn btn-outline" style="padding:0.2rem 0.6rem; font-size:0.75rem;">Voir Certificat</a>
+                                <span class="status-badge status-verified">Verifie ✓</span>
+                            </div>
+                        {% else %}
+                            <span class="status-badge status-pending">En attente</span>
+                        {% endif %}
+                    </div>
+                    {% if don.urgent_request %}
+                        <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:0.5rem;">🚨 Ce don a été fait en réponse à une urgence.</p>
+                    {% endif %}
+                    {% if don.notes %}
+                        <div class="timeline-notes">"{{ don.notes }}"</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align:center; padding:2rem; color:var(--text-secondary);">
+                Vous n'avez pas encore effectué de don de sang sur cette plateforme.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div style="text-align:center; margin-top:2rem;">
+        <a href="{% url 'donor_dashboard' %}" class="btn btn-outline">← Retour au tableau de bord</a>
+    </div>
+</div>
+{% endblock %}

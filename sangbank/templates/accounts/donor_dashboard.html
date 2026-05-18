@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de Bord Donneur — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard { max-width: 1300px; margin: 0 auto; padding: 2rem; }
+    .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+    .dash-header h1 { font-size: 1.8rem; }
+    .dash-header h1 span { color: var(--blood-red); }
+    .dash-actions { display: flex; gap: 0.75rem; }
+
+    /* Stat cards row */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; text-align: center; transition: transform 0.2s; }
+    .stat-card:hover { transform: translateY(-4px); }
+    .stat-value { font-family: var(--font-mono); font-size: 2.2rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .stat-label { color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* Main grid */
+    .dash-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
+
+    /* Eligibility */
+    .eligibility-card { text-align: center; padding: 2rem !important; }
+    .elig-circle { width: 130px; height: 130px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 1.5rem; }
+    .elig-circle.eligible { border: 5px solid var(--success); }
+    .elig-circle.waiting { border: 5px solid var(--warning); }
+    .elig-circle .big { font-size: 2.5rem; font-weight: 800; font-family: var(--font-mono); }
+    .elig-circle .small { font-size: 0.8rem; color: var(--text-secondary); }
+    .elig-status { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.3rem; }
+    .elig-status.ok { color: var(--success); }
+    .elig-status.wait { color: var(--warning); }
+    .elig-sub { color: var(--text-secondary); font-size: 0.9rem; }
+
+    /* Profile card */
+    .profile-row { display: flex; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid rgba(192,21,42,0.1); }
+    .profile-row:last-child { border: none; }
+    .profile-label { color: var(--text-secondary); font-size: 0.9rem; }
+    .profile-value { font-weight: 600; }
+
+    /* Request cards */
+    .request-item { background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1rem; transition: border-color 0.2s; }
+    .request-item:hover { border-color: var(--blood-red); }
+    .request-item.critical { border-left: 4px solid var(--danger); }
+    .request-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .request-hospital { font-weight: 700; font-size: 1.05rem; }
+    .request-meta { display: flex; justify-content: space-between; align-items: flex-end; }
+    .progress-bar { width: 180px; height: 6px; background: var(--blood-dark); border-radius: 3px; overflow: hidden; margin-top: 0.3rem; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blood-red), #ff4458); border-radius: 3px; transition: width 0.3s; }
+
+    /* Donation history */
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid rgba(192,21,42,0.1); }
+    .history-item:last-child { border: none; }
+    .verified-badge { color: var(--success); font-weight: 700; font-size: 0.85rem; }
+    .pending-badge { color: var(--warning); font-size: 0.85rem; }
+
+    /* Campaign cards */
+    .campaign-item { background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
+    .campaign-name { font-weight: 700; margin-bottom: 0.3rem; }
+    .campaign-detail { color: var(--text-secondary); font-size: 0.85rem; }
+
+    .section-title { font-size: 1.3rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+    .section-title .count-badge { background: var(--blood-red); color: white; font-size: 0.7rem; padding: 2px 8px; border-radius: 1rem; font-family: var(--font-mono); }
+    .right-col { display: flex; flex-direction: column; gap: 1.5rem; }
+    .left-col { display: flex; flex-direction: column; gap: 1.5rem; }
+    .empty-state { color: var(--text-secondary); text-align: center; padding: 2rem; font-size: 0.95rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard animate-in">
+    <div class="dash-header">
+        <h1>Bonjour, <span>{{ user.first_name|default:user.username }}</span></h1>
+        <div class="dash-actions">
+            <a href="{% url 'donor_profile' %}" class="btn btn-outline">Mon Profil</a>
+            <a href="{% url 'campaign_list' %}" class="btn btn-outline">Campagnes</a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--blood-red);">{{ donor.blood_group }}</div>
+            <div class="stat-label">Groupe Sanguin</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ donor.total_donations }}</div>
+            <div class="stat-label">Dons Réalisés</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: var(--warning);">{{ donor.badge_tier }}</div>
+            <div class="stat-label">Badge</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color: {% if donor.is_eligible %}var(--success){% else %}var(--warning){% endif %};">
+                {% if donor.is_eligible %}✓{% else %}{{ donor.days_until_eligible }}j{% endif %}
+            </div>
+            <div class="stat-label">{% if donor.is_eligible %}Éligible{% else %}Avant éligibilité{% endif %}</div>
+        </div>
+    </div>
+
+    <div class="dash-grid">
+        <!-- Left Column -->
+        <div class="left-col">
+            <!-- Eligibility Card -->
+            <div class="card eligibility-card">
+                {% if donor.is_eligible %}
+                <div class="elig-circle eligible">
+                    <span class="big">✓</span>
+                </div>
+                <p class="elig-status ok">Vous êtes éligible !</p>
+                <p class="elig-sub">Vous pouvez donner votre sang dès aujourd'hui.</p>
+                {% else %}
+                <div class="elig-circle waiting">
+                    <span class="big">{{ donor.days_until_eligible }}</span>
+                    <span class="small">jours</span>
+                </div>
+                <p class="elig-status wait">Période d'attente</p>
+                <p class="elig-sub">Prochain don : {{ donor.next_eligible_date|date:"d M Y" }}</p>
+                <p class="elig-sub" style="margin-top:0.5rem; font-size:0.8rem;">({% if donor.sex == 'M' %}56 jours — homme{% else %}84 jours — femme{% endif %})</p>
+                {% endif %}
+            </div>
+
+            <!-- Profile Summary -->
+            <div class="card">
+                <h3 class="section-title">Mon Profil</h3>
+                <div class="profile-row"><span class="profile-label">Groupe Sanguin</span><span class="badge-blood" data-group="{{ donor.blood_group }}">{{ donor.blood_group }}</span></div>
+                <div class="profile-row"><span class="profile-label">Ville</span><span class="profile-value">{{ donor.city }}</span></div>
+                <div class="profile-row"><span class="profile-label">Âge</span><span class="profile-value">{{ donor.age }} ans</span></div>
+                <div class="profile-row"><span class="profile-label">Dons</span><span class="profile-value">{{ donor.total_donations }}</span></div>
+                <div class="profile-row"><span class="profile-label">Disponibilite</span><span class="profile-value" style="color:{% if donor.availability == 'available' %}var(--success){% elif donor.availability == 'unavailable' %}var(--warning){% else %}var(--text-secondary){% endif %}">{{ donor.availability_display }}</span></div>
+            </div>
+
+            <!-- My Registrations -->
+            {% if my_registrations %}
+            <div class="card">
+                <h3 class="section-title">📅 Mes Inscriptions</h3>
+                {% for reg in my_registrations %}
+                <div class="campaign-item">
+                    <div class="campaign-name">{{ reg.slot.campaign.name }}</div>
+                    <div class="campaign-detail">📍 {{ reg.slot.campaign.location }}</div>
+                    <div class="campaign-detail">🕐 {{ reg.slot.start_time|time:"H:i" }} — {{ reg.slot.end_time|time:"H:i" }} · {{ reg.slot.campaign.date|date:"d M Y" }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Column -->
+        <div class="right-col">
+            <!-- Compatible Urgent Requests -->
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
+                    <h3 class="section-title" style="margin-bottom:0;">🚨 Urgences Compatibles <span class="count-badge">{{ urgent_requests|length }}</span></h3>
+                    <form method="get" action="{% url 'donor_dashboard' %}" style="display:flex; gap:0.5rem;">
+                        <select name="city" onchange="this.form.submit()" class="btn btn-outline" style="padding:0.3rem 0.5rem; font-size:0.85rem; background:transparent;">
+                            <option value="">Toutes les villes</option>
+                            {% for city in cities %}
+                            <option value="{{ city }}" {% if city == selected_city %}selected{% endif %}>{{ city }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+                {% for req in urgent_requests %}
+                <div class="request-item {% if req.urgency == 'critical' %}critical{% endif %}">
+                    <div class="request-header">
+                        <span class="request-hospital">{{ req.hospital.name }}</span>
+                        <div style="display:flex; gap:0.5rem; align-items:center;">
+                            <span class="badge-blood" data-group="{{ req.blood_group }}">{{ req.blood_group }}</span>
+                            {% if req.urgency == 'critical' %}
+                                <span style="color:var(--danger); font-size:0.75rem; font-weight:700; border:1px solid var(--danger); padding:2px 8px; border-radius:1rem;">CRITIQUE</span>
+                            {% elif req.urgency == 'urgent' %}
+                                <span style="color:var(--warning); font-size:0.75rem; font-weight:700; border:1px solid var(--warning); padding:2px 8px; border-radius:1rem;">URGENT</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size:0.9rem; margin-bottom:0.8rem;">{{ req.description|truncatewords:20 }}</p>
+                    <div class="request-meta">
+                        <div>
+                            <p style="color:var(--text-secondary); font-size:0.8rem;">{{ req.quantity_fulfilled }}/{{ req.quantity_needed }} poches</p>
+                            <div class="progress-bar"><div class="progress-fill" style="width:{{ req.fulfillment_percentage }}%"></div></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                            <span style="color:var(--warning); font-size:0.85rem;">⏰ {{ req.hours_remaining }}h</span>
+                            {% if req.id in responded_ids %}
+                                <span class="btn btn-outline" style="opacity:0.6; cursor:default; font-size:0.85rem;">Répondu ✓</span>
+                            {% elif donor.is_eligible %}
+                                <a href="{% url 'respond_to_request' req.id %}" class="btn btn-primary" style="font-size:0.85rem;">Je réponds</a>
+                            {% else %}
+                                <span class="btn btn-outline" style="opacity:0.4; cursor:default; font-size:0.85rem;">Non éligible</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">Aucune demande urgente compatible pour le moment.</div>
+                {% endfor %}
+            </div>
+
+            <!-- Donation History -->
+            <div class="card">
+                <h3 class="section-title">📜 Historique des Dons</h3>
+                {% for don in donation_history %}
+                <div class="history-item">
+                    <div>
+                        <p style="font-weight:600;">{{ don.hospital.name }}</p>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">{{ don.donation_date|date:"d M Y" }}</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:1rem;">
+                        {% if don.is_verified %}
+                            <a href="{% url 'donation_certificate' don.id %}" title="Voir le certificat" style="color:var(--text-secondary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></a>
+                            <span class="verified-badge">Verifie ✓</span>
+                        {% else %}
+                            <span class="pending-badge">En attente</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">Vous n'avez pas encore fait de don. Répondez à une urgence !</div>
+                {% endfor %}
+            </div>
+
+            <!-- Upcoming Campaigns -->
+            <div class="card">
+                <h3 class="section-title">📢 Campagnes à venir</h3>
+                {% for camp in upcoming_campaigns %}
+                <div class="campaign-item" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div class="campaign-name">{{ camp.name }}</div>
+                        <div class="campaign-detail">📍 {{ camp.location }}, {{ camp.city }} · 📅 {{ camp.date|date:"d M Y" }}</div>
+                    </div>
+                    <a href="{% url 'campaign_detail' camp.id %}" class="btn btn-outline" style="font-size:0.8rem; white-space:nowrap;">Voir →</a>
+                </div>
+                {% empty %}
+                <div class="empty-state">Aucune campagne programmée.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'magasin/base.html' %}
+
+{% block title %}Vitrine - Magasin{% endblock title %}
+
+{% block content %}
+<div class="page-header text-center">
+    <h1 class="page-title">Notre Vitrine</h1>
+    <p style="color: var(--text-muted); margin-top: 0.5rem;">Découvrez notre sélection de produits exclusifs.</p>
+</div>
+
+<form method="get" class="search-form" style="margin: 0 auto 2rem; display: flex; gap: 0.5rem; max-width: 500px;">
+    <input type="text" name="q" value="{{ search_query }}" placeholder="Rechercher dans la vitrine..." class="form-control" style="flex: 1; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 2rem;">
+    <button type="submit" class="btn btn-primary" style="border-radius: 2rem; padding: 0.75rem 1.5rem;">🔍 Rechercher</button>
+</form>
+
+{% if search_query %}
+    <p class="text-center" style="margin-bottom: 2rem; color: var(--text-muted);">Résultats pour la recherche : "<strong>{{ search_query }}</strong>"</p>
+{% endif %}
+
+<div class="vitrine-slider">
+    {% for article in list %}
+    <div class="vitrine-card">
+        <div class="vitrine-img-container">
+            {% if article.Img %}
+                <img src="/media/{{ article.Img }}" alt="{{ article.libelle }}">
+            {% else %}
+                <div class="product-placeholder">Pas d'image</div>
+            {% endif %}
+        </div>
+        <div class="vitrine-info">
+            <h3>{{ article.libelle }}</h3>
+            <p class="price">{{ article.prix }} DT</p>
+            {% if not user.is_staff %}
+            <a href="{% url 'ajouter_panier' article.id %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; border-radius: 2rem;">Ajouter au Panier 🛒</a>
+            {% else %}
+            <div style="margin-top: 1rem; padding: 0.65rem; border: 2px dashed #e2e8f0; border-radius: 2rem; color: #94a3b8; font-size: 0.8rem; text-align: center;">Vue administrateur</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .text-center { text-align: center; }
+    .form-control:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1); }
+    .btn-primary { background: var(--primary-color); color: white; border: none; cursor: pointer; transition: all 0.2s; }
+    .btn-primary:hover { background: #334155; transform: translateY(-1px); }
+    .vitrine-slider {
+        display: flex;
+        overflow-x: auto;
+        gap: 2rem;
+        padding: 1rem 0 3rem 0;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: thin;
+        scrollbar-color: var(--primary-color) var(--border-color);
+    }
+    .vitrine-slider::-webkit-scrollbar { height: 8px; }
+    .vitrine-slider::-webkit-scrollbar-track { background: var(--border-color); border-radius: 4px; }
+    .vitrine-slider::-webkit-scrollbar-thumb { background-color: var(--primary-color); border-radius: 4px; }
+    
+    .vitrine-card {
+        flex: 0 0 350px;
+        scroll-snap-align: center;
+        background: var(--surface-color);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-md);
+        transition: transform 0.3s ease;
+    }
+    .vitrine-card:hover { transform: scale(1.02); }
+    
+    .vitrine-img-container {
+        height: 250px;
+        background: #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .vitrine-img-container img { width: 100%; height: 100%; object-fit: cover; }
+    .vitrine-info { padding: 1.5rem; text-align: center; }
+    .vitrine-info h3 { font-size: 1.25rem; color: var(--text-main); margin-bottom: 0.5rem; }
+    .vitrine-info .price { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); }
+</style>
+{% endblock %}

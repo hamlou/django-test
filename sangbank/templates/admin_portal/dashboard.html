@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard Administrateur — BloodConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-container { max-width: 1400px; margin: 3rem auto; padding: 0 2rem; }
+    .page-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .page-title h1 { font-size: 2rem; color: var(--blood-red); }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; }
+    .stat-val { font-family: var(--font-mono); font-size: 2.5rem; font-weight: 700; margin-bottom: 0.5rem; line-height: 1; }
+    .stat-label { color: var(--text-secondary); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    
+    .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
+    @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
+    
+    .panel { background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle); border-radius: 1rem; padding: 1.5rem; margin-bottom: 2rem; }
+    .panel-title { font-size: 1.3rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    
+    .hosp-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--blood-deep); border: 1px solid var(--border-subtle); border-radius: 0.75rem; margin-bottom: 1rem; }
+    .hosp-info h4 { font-size: 1.1rem; margin-bottom: 0.2rem; }
+    .hosp-meta { color: var(--text-secondary); font-size: 0.85rem; }
+    .hosp-actions { display: flex; gap: 0.5rem; }
+    
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { text-align: left; padding: 0.8rem; color: var(--text-secondary); font-size: 0.85rem; border-bottom: 1px solid var(--border-subtle); }
+    .data-table td { padding: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+    
+    .btn-action { padding: 0.4rem 0.8rem; border-radius: 0.4rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; background: transparent; }
+    .btn-validate { color: var(--success); border-color: var(--success); }
+    .btn-validate:hover { background: rgba(46,204,113,0.1); }
+    .btn-reject { color: var(--danger); border-color: var(--danger); }
+    .btn-reject:hover { background: rgba(231,76,60,0.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container animate-in">
+    <div class="page-title">
+        <h1>Dashboard Administrateur</h1>
+        <div style="display:flex; gap:1rem;">
+            <a href="{% url 'admin_donors_list' %}" class="btn btn-outline">Annuaire Donneurs</a>
+            <a href="{% url 'export_donors_csv' %}" class="btn btn-primary">Export CSV</a>
+        </div>
+    </div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-val" style="color:var(--success);">{{ total_donors }}</div>
+            <div class="stat-label">Donneurs Inscrits</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:auto; padding-top:1rem;">{{ active_donors }} actifs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-val" style="color:var(--blood-red);">{{ total_donations }}</div>
+            <div class="stat-label">Dons Effectués</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:auto; padding-top:1rem;">{{ verified_donations }} vérifiés</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-val" style="color:var(--warning);">{{ total_requests }}</div>
+            <div class="stat-label">Urgences Totales</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:auto; padding-top:1rem;">{{ open_requests }} en cours / {{ fulfilled_requests }} satisfaites</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-val">{{ total_hospitals }}</div>
+            <div class="stat-label">Hôpitaux</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:auto; padding-top:1rem;">{{ validated_hospitals }} validés / {{ pending_hospitals }} en attente</div>
+        </div>
+    </div>
+    
+    <div class="main-grid">
+        <div class="left-col">
+            <!-- Pending Hospitals -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>Hôpitaux en attente de validation</span>
+                    <span class="badge-blood" style="background:var(--warning);">{{ pending_hospitals }}</span>
+                </div>
+                
+                {% for hosp in pending_hospital_list %}
+                <div class="hosp-item">
+                    <div class="hosp-info">
+                        <h4>{{ hosp.name }}</h4>
+                        <div class="hosp-meta">Ville : {{ hosp.city }} · Téléphone : {{ hosp.phone }} · Agrément: {{ hosp.approval_number }}</div>
+                    </div>
+                    <form method="post" action="{% url 'validate_hospital' hosp.id %}" class="hosp-actions">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="validate" class="btn-action btn-validate">Valider</button>
+                        <button type="submit" name="action" value="reject" class="btn-action btn-reject" onclick="return confirm('Rejeter et supprimer ce compte ?');">Rejeter</button>
+                    </form>
+                </div>
+                {% empty %}
+                <p style="color:var(--text-secondary); text-align:center; padding:1rem;">Aucun compte hôpital en attente de validation.</p>
+                {% endfor %}
+            </div>
+            
+            <!-- Recent Donations -->
+            <div class="panel">
+                <div class="panel-title">Derniers dons enregistrés</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Donneur</th>
+                            <th>Hôpital</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for don in recent_donations %}
+                        <tr>
+                            <td>{{ don.donor.user.username }} <span style="font-size:0.8rem; color:var(--text-secondary);">[{{ don.donor.blood_group }}]</span></td>
+                            <td>{{ don.hospital.name }}</td>
+                            <td>{{ don.donation_date|date:"d M Y" }}</td>
+                            <td>
+                                {% if don.is_verified %}<span style="color:var(--success);">Vérifié</span>{% else %}<span style="color:var(--warning);">En attente</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="right-col">
+            <div class="panel">
+                <div class="panel-title">Répartition Groupes Sanguins</div>
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    {% for bg in donors_by_group %}
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:var(--blood-deep); padding:0.5rem 1rem; border-radius:0.5rem; border:1px solid var(--border-subtle);">
+                        <span class="badge-blood" style="font-size:0.8rem;">{{ bg.blood_group }}</span>
+                        <span style="font-family:var(--font-mono); font-weight:700;">{{ bg.count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">Urgences par Groupe (En cours)</div>
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    {% for req in requests_by_group %}
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:var(--blood-deep); padding:0.5rem 1rem; border-radius:0.5rem; border:1px solid var(--danger);">
+                        <span class="badge-blood" style="font-size:0.8rem;">{{ req.blood_group }}</span>
+                        <span style="font-family:var(--font-mono); font-weight:700; color:var(--warning);">{{ req.count }}</span>
+                    </div>
+                    {% empty %}
+                    <p style="color:var(--text-secondary); font-size:0.9rem; text-align:center;">Aucune urgence en cours.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

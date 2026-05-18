@@ -1,0 +1,107 @@
+{% extends 'magasin/base.html' %}
+
+{% block title %}Nouveau Produit - Magasin{% endblock title %}
+
+{% block content %}
+<div class="form-container">
+    <div class="page-header text-center">
+        <h1 class="page-title">Ajouter un Produit</h1>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" class="premium-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        
+        <!-- Script to inject AI button -->
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const descLabel = document.querySelector('label[for="id_description"]');
+            if (descLabel) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerHTML = '✨ Auto-Générer (IA)';
+                btn.style.cssText = 'margin-left: 10px; background: #8b5cf6; color: white; border: none; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: bold;';
+                
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const libelle = document.getElementById('id_libelle').value;
+                    const catSelect = document.getElementById('id_categorie');
+                    const categorie = catSelect.options[catSelect.selectedIndex]?.text || '';
+                    
+                    if (!libelle) {
+                        alert('Veuillez d\'abord saisir un nom de produit (Libellé).');
+                        return;
+                    }
+                    
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '⏳ Génération...';
+                    btn.disabled = true;
+                    
+                    fetch("{% url 'generate_desc' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        },
+                        body: JSON.stringify({ libelle: libelle, categorie: categorie })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.description) {
+                            // Typewriter effect
+                            const descField = document.getElementById('id_description');
+                            descField.value = '';
+                            let i = 0;
+                            const speed = 15;
+                            function typeWriter() {
+                                if (i < data.description.length) {
+                                    descField.value += data.description.charAt(i);
+                                    i++;
+                                    setTimeout(typeWriter, speed);
+                                } else {
+                                    btn.innerHTML = '✅ Terminé';
+                                    setTimeout(() => { btn.innerHTML = originalText; btn.disabled = false; }, 2000);
+                                }
+                            }
+                            typeWriter();
+                        } else if (data.error) {
+                            alert('Erreur: ' + data.error);
+                            btn.innerHTML = originalText;
+                            btn.disabled = false;
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert('Une erreur s\'est produite.');
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    });
+                });
+                
+                descLabel.appendChild(btn);
+            }
+        });
+        </script>
+
+        <div class="form-actions text-center">
+            <button type="submit" class="btn btn-primary">Enregistrer le produit</button>
+        </div>
+    </form>
+</div>
+
+<style>
+    .form-container { max-width: 600px; margin: 0 auto; background: var(--surface-color); padding: 3rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
+    .premium-form p { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .premium-form label { font-weight: 500; font-size: 0.875rem; color: var(--text-main); }
+    .form-control, .form-control-file { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-family: inherit; font-size: 1rem; transition: border-color 0.2s, box-shadow 0.2s; background: var(--bg-color); }
+    .form-control:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1); }
+    .btn { display: inline-flex; justify-content: center; align-items: center; padding: 0.75rem 1.5rem; font-weight: 500; border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s; border: none; font-size: 1rem; }
+    .btn-primary { background: var(--primary-color); color: white; }
+    .btn-primary:hover { background: #334155; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .text-center { text-align: center; }
+    .form-actions { margin-top: 2rem; }
+    /* Hide the sidebar for form pages by redefining layout */
+    .sidebar { display: none; }
+    .layout-container { justify-content: center; }
+</style>
+{% endblock %}
